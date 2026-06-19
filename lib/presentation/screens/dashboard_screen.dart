@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/core/utils/money_formatter.dart';
 import 'package:mindcash_app/domain/models/dashboard_summary.dart';
 import 'package:mindcash_app/presentation/widgets/empty_state.dart';
@@ -39,7 +40,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF111827),
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 14),
@@ -90,7 +91,7 @@ class _GreetingHeader extends StatelessWidget {
         fontSize: 28,
         height: 1.2,
         fontWeight: FontWeight.w900,
-        color: Color(0xFF111827),
+        color: AppColors.textPrimary,
       ),
     );
   }
@@ -112,11 +113,11 @@ class _BalanceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: const Color(0xFF6D3FD9),
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x336D3FD9),
+            color: AppColors.primaryShadow,
             blurRadius: 18,
             offset: Offset(0, 10),
           ),
@@ -198,7 +199,7 @@ class _BalanceBreakdown extends StatelessWidget {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Color(0xFFD8CBFF),
+            color: AppColors.primarySoft,
           ),
         ),
         const SizedBox(height: 8),
@@ -241,7 +242,7 @@ class _MonthSummary extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF111827),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -254,9 +255,9 @@ class _MonthSummary extends StatelessWidget {
                   vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -266,7 +267,7 @@ class _MonthSummary extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF111827),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -281,11 +282,11 @@ class _MonthSummary extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0F111827),
+                color: AppColors.shadow,
                 blurRadius: 16,
                 offset: Offset(0, 8),
               ),
@@ -299,7 +300,7 @@ class _MonthSummary extends StatelessWidget {
                   summary.monthlyIncomeCents,
                   isBalanceVisible,
                 ),
-                valueColor: const Color(0xFF43A047),
+                valueColor: AppColors.income,
               ),
               const _Divider(),
               _SummaryRow(
@@ -308,7 +309,7 @@ class _MonthSummary extends StatelessWidget {
                   summary.monthlyExpenseCents,
                   isBalanceVisible,
                 ),
-                valueColor: const Color(0xFFE05252),
+                valueColor: AppColors.expense,
               ),
               const _Divider(),
               _SummaryRow(
@@ -317,7 +318,9 @@ class _MonthSummary extends StatelessWidget {
                   summary.monthlyResultCents,
                   isBalanceVisible,
                 ),
-                valueColor: const Color(0xFF43A047),
+                valueColor: summary.monthlyResultCents >= 0
+                    ? AppColors.income
+                    : AppColors.expense,
               ),
             ],
           ),
@@ -364,7 +367,7 @@ class _SummaryRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF111827),
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -387,7 +390,7 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(height: 1, color: Color(0xFFE5E7EB));
+    return const Divider(height: 1, color: AppColors.border);
   }
 }
 
@@ -421,7 +424,7 @@ class _CategorySection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF111827),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -432,7 +435,7 @@ class _CategorySection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF6D3FD9),
+                  color: AppColors.primary,
                 ),
               ),
             ),
@@ -489,7 +492,7 @@ class _AccountsSection extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF111827),
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 14),
@@ -526,9 +529,9 @@ class _AccountCard extends StatelessWidget {
       width: 180,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,7 +543,7 @@ class _AccountCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF111827),
+              color: AppColors.textPrimary,
             ),
           ),
           const Spacer(),
@@ -549,7 +552,7 @@ class _AccountCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF6D3FD9),
+              color: AppColors.primary,
             ),
           ),
         ],
@@ -585,14 +588,14 @@ class _RecentTransactionsSection extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF111827),
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -687,14 +690,14 @@ class _CompactEmptySection extends StatelessWidget {
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF111827),
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: EmptyState(
@@ -735,7 +738,7 @@ class _CategoryLegendRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF374151),
+                color: AppColors.textMuted,
               ),
             ),
           ),
@@ -748,7 +751,7 @@ class _CategoryLegendRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF4B5563),
+                color: AppColors.textSecondary,
               ),
             ),
           ),
@@ -758,7 +761,7 @@ class _CategoryLegendRow extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF374151),
+              color: AppColors.textMuted,
             ),
           ),
         ],

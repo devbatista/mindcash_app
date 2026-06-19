@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/core/utils/money_formatter.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
@@ -273,14 +274,14 @@ class _TransactionList extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF111827),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -294,7 +295,7 @@ class _TransactionList extends StatelessWidget {
                       background: Container(
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 18),
-                        color: Colors.red,
+                        color: AppColors.expense,
                         child: const Icon(Icons.delete, color: Colors.white),
                       ),
                       child: InkWell(

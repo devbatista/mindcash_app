@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/data/services/local_backup_service.dart';
 import 'package:mindcash_app/presentation/app/app_dependencies.dart';
 
@@ -74,7 +75,9 @@ class _BackupScreenState extends State<BackupScreen> {
                   Text(
                     _validationMessage!,
                     style: TextStyle(
-                      color: _isValidBackup ? Colors.green : Colors.red,
+                      color: _isValidBackup
+                          ? AppColors.income
+                          : AppColors.expense,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

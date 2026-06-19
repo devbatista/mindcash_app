@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/core/utils/money_formatter.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
@@ -189,7 +190,7 @@ class _RecurrenceListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isIncome = recurrence.type == 'income';
-    final color = isIncome ? Colors.green : Colors.red;
+    final color = isIncome ? AppColors.income : AppColors.expense;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

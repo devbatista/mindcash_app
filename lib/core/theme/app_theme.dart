@@ -32,7 +32,7 @@ final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        indicatorColor: colorScheme.primaryContainer,
+        indicatorColor: AppColors.primarySoft,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(

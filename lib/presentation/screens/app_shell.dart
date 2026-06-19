@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/domain/services/dashboard_service.dart';
 import 'package:mindcash_app/presentation/app/app_dependencies.dart';
 import 'package:mindcash_app/presentation/screens/accounts_screen.dart';
@@ -147,21 +148,21 @@ class _AppShellState extends State<AppShell> {
                 const SizedBox(height: 12),
                 _CreateActionTile(
                   icon: Icons.arrow_downward,
-                  color: Colors.red,
+                  color: AppColors.expense,
                   title: 'Despesa',
                   subtitle: 'Registrar um gasto ou pagamento',
                   onTap: () => _selectCreateAction(context, 'expense'),
                 ),
                 _CreateActionTile(
                   icon: Icons.arrow_upward,
-                  color: Colors.green,
+                  color: AppColors.income,
                   title: 'Receita',
                   subtitle: 'Registrar dinheiro recebido',
                   onTap: () => _selectCreateAction(context, 'income'),
                 ),
                 _CreateActionTile(
                   icon: Icons.swap_horiz,
-                  color: Colors.blue,
+                  color: AppColors.transfer,
                   title: 'Transferência',
                   subtitle: 'Mover saldo entre contas',
                   onTap: () => _selectCreateAction(context, 'transfer'),

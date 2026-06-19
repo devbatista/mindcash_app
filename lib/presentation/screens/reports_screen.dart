@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/core/utils/money_formatter.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
@@ -236,19 +237,21 @@ class _MonthlySummaryCard extends StatelessWidget {
             _ReportValueRow(
               label: 'Receitas',
               valueCents: summary.incomeCents,
-              color: Colors.green,
+              color: AppColors.income,
             ),
             const Divider(),
             _ReportValueRow(
               label: 'Despesas',
               valueCents: summary.expenseCents,
-              color: Colors.red,
+              color: AppColors.expense,
             ),
             const Divider(),
             _ReportValueRow(
               label: 'Resultado',
               valueCents: summary.resultCents,
-              color: summary.resultCents >= 0 ? Colors.green : Colors.red,
+              color: summary.resultCents >= 0
+                  ? AppColors.income
+                  : AppColors.expense,
             ),
           ],
         ),
@@ -386,8 +389,8 @@ class _BalanceEvolutionSection extends StatelessWidget {
                                     width: 22,
                                     decoration: BoxDecoration(
                                       color: point.resultCents >= 0
-                                          ? Colors.green
-                                          : Colors.red,
+                                          ? AppColors.income
+                                          : AppColors.expense,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                   ),
@@ -450,14 +453,14 @@ class _ComparisonRow extends StatelessWidget {
         Expanded(child: Text(label)),
         Icon(
           isPositive ? Icons.trending_up : Icons.trending_down,
-          color: isPositive ? Colors.green : Colors.red,
+          color: isPositive ? AppColors.income : AppColors.expense,
           size: 18,
         ),
         const SizedBox(width: 6),
         Text(
           MoneyFormatter.brl(diffCents),
           style: TextStyle(
-            color: isPositive ? Colors.green : Colors.red,
+            color: isPositive ? AppColors.income : AppColors.expense,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -499,7 +502,7 @@ class _CategoryExpenseRow extends StatelessWidget {
         LinearProgressIndicator(
           value: item.percent / 100,
           color: Color(item.colorValue),
-          backgroundColor: const Color(0xFFE5E7EB),
+          backgroundColor: AppColors.border,
         ),
       ],
     );
