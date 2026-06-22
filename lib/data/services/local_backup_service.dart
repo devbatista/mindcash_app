@@ -355,6 +355,9 @@ class LocalBackupService {
                 _optionalBool(map, 'hasCompletedOnboarding'),
               ),
               themeMode: Value(_nullableString(map, 'themeMode') ?? 'system'),
+              biometricLockEnabled: Value(
+                _optionalBool(map, 'biometricLockEnabled'),
+              ),
               createdAt: _date(map, 'createdAt'),
               updatedAt: _date(map, 'updatedAt'),
             ),
@@ -484,6 +487,7 @@ class LocalBackupService {
     'currencyCode': settings.currencyCode,
     'hasCompletedOnboarding': settings.hasCompletedOnboarding,
     'themeMode': settings.themeMode,
+    'biometricLockEnabled': settings.biometricLockEnabled,
     'createdAt': settings.createdAt.toIso8601String(),
     'updatedAt': settings.updatedAt.toIso8601String(),
   };

@@ -24,6 +24,7 @@ class AppSettingsRepository {
             currencyCode: const Value('BRL'),
             hasCompletedOnboarding: const Value(false),
             themeMode: const Value('system'),
+            biometricLockEnabled: const Value(false),
             createdAt: now,
             updatedAt: now,
           ),
@@ -38,6 +39,7 @@ class AppSettingsRepository {
     required String userName,
     required String currencyCode,
     String? themeMode,
+    bool? biometricLockEnabled,
     bool? hasCompletedOnboarding,
   }) async {
     final settings = await getSettings();
@@ -49,6 +51,7 @@ class AppSettingsRepository {
         userName: Value(userName.trim()),
         currencyCode: Value(currencyCode),
         themeMode: Value.absentIfNull(themeMode),
+        biometricLockEnabled: Value.absentIfNull(biometricLockEnabled),
         hasCompletedOnboarding: Value.absentIfNull(hasCompletedOnboarding),
         updatedAt: Value(DateTime.now()),
       ),
@@ -73,6 +76,16 @@ class AppSettingsRepository {
       userName: settings.userName,
       currencyCode: settings.currencyCode,
       themeMode: themeMode,
+    );
+  }
+
+  Future<void> updateBiometricLockEnabled(bool enabled) async {
+    final settings = await getSettings();
+
+    await updateSettings(
+      userName: settings.userName,
+      currencyCode: settings.currencyCode,
+      biometricLockEnabled: enabled,
     );
   }
 }

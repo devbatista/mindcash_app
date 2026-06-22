@@ -8,21 +8,25 @@ import 'package:mindcash_app/presentation/screens/dashboard_screen.dart';
 import 'package:mindcash_app/presentation/screens/more_screen.dart';
 import 'package:mindcash_app/presentation/screens/new_transaction_screen.dart';
 import 'package:mindcash_app/presentation/screens/transactions_screen.dart';
+import 'package:mindcash_app/presentation/widgets/brand_logo.dart';
 import 'package:mindcash_app/presentation/widgets/error_state.dart';
 import 'package:mindcash_app/presentation/widgets/loading_state.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({required this.onThemeModeChanged, super.key});
+  const AppShell({
+    required this.onThemeModeChanged,
+    required this.onBiometricLockChanged,
+    super.key,
+  });
 
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onBiometricLockChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  static const _logoAsset = 'assets/branding/logo.png';
-
   int _currentIndex = 0;
   DateTime _selectedDashboardMonth = DateTime.now();
 
@@ -63,7 +67,7 @@ class _AppShellState extends State<AppShell> {
       appBar: AppBar(
         toolbarHeight: isDashboard ? 92 : null,
         title: isDashboard
-            ? Image.asset(_logoAsset, height: 76, semanticLabel: 'MindCash')
+            ? const BrandLogo(height: 76, alignment: Alignment.centerLeft)
             : Text(screen.title),
         actions: [
           Padding(
@@ -129,7 +133,10 @@ class _AppShellState extends State<AppShell> {
       1 => const TransactionsScreen(),
       2 => const AccountsScreen(),
       3 => const CardsScreen(),
-      _ => MoreScreen(onThemeModeChanged: widget.onThemeModeChanged),
+      _ => MoreScreen(
+        onThemeModeChanged: widget.onThemeModeChanged,
+        onBiometricLockChanged: widget.onBiometricLockChanged,
+      ),
     };
   }
 

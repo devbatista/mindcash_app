@@ -19,9 +19,14 @@ import 'package:mindcash_app/presentation/widgets/money_field.dart';
 import 'package:mindcash_app/presentation/widgets/primary_button.dart';
 
 class MoreScreen extends StatelessWidget {
-  const MoreScreen({required this.onThemeModeChanged, super.key});
+  const MoreScreen({
+    required this.onThemeModeChanged,
+    required this.onBiometricLockChanged,
+    super.key,
+  });
 
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onBiometricLockChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +47,10 @@ class MoreScreen extends StatelessWidget {
           Expanded(
             child: TabBarView(
               children: [
-                SettingsScreen(onThemeModeChanged: onThemeModeChanged),
+                SettingsScreen(
+                  onThemeModeChanged: onThemeModeChanged,
+                  onBiometricLockChanged: onBiometricLockChanged,
+                ),
                 const _RecurrencesTab(),
                 const ReportsScreen(),
                 const BackupScreen(),

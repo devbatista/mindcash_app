@@ -357,6 +357,9 @@ void main() {
     expect(find.text('Preferências'), findsOneWidget);
     expect(find.text('Nome do usuário'), findsOneWidget);
     expect(find.text('Moeda padrão'), findsOneWidget);
+    expect(find.text('Bloqueio por biometria'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text('Categorias'), findsOneWidget);
 
     await tester.drag(find.byType(ListView), const Offset(0, -500));

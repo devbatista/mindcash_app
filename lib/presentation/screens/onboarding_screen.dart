@@ -5,6 +5,7 @@ import 'package:mindcash_app/data/repositories/category_repository.dart';
 import 'package:mindcash_app/data/seeders/default_category_seeder.dart';
 import 'package:mindcash_app/presentation/app/app_dependencies.dart';
 import 'package:mindcash_app/presentation/widgets/app_text_field.dart';
+import 'package:mindcash_app/presentation/widgets/brand_logo.dart';
 import 'package:mindcash_app/presentation/widgets/money_field.dart';
 import 'package:mindcash_app/presentation/widgets/primary_button.dart';
 
@@ -18,8 +19,6 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const _logoAsset = 'assets/branding/logo.png';
-
   final _formKey = GlobalKey<FormState>();
   final _userNameController = TextEditingController();
   final _accountNameController = TextEditingController(text: 'Carteira');
@@ -48,10 +47,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: Image.asset(
-                  _logoAsset,
+                child: const BrandLogo(
                   height: 160,
-                  semanticLabel: 'MindCash',
+                  alignment: Alignment.centerLeft,
                 ),
               ),
               const SizedBox(height: 20),

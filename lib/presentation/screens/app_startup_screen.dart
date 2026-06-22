@@ -12,9 +12,14 @@ import 'package:mindcash_app/presentation/widgets/error_state.dart';
 import 'package:mindcash_app/presentation/widgets/loading_state.dart';
 
 class AppStartupScreen extends StatefulWidget {
-  const AppStartupScreen({required this.onThemeModeChanged, super.key});
+  const AppStartupScreen({
+    required this.onThemeModeChanged,
+    required this.onBiometricLockChanged,
+    super.key,
+  });
 
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onBiometricLockChanged;
 
   @override
   State<AppStartupScreen> createState() => _AppStartupScreenState();
@@ -59,7 +64,10 @@ class _AppStartupScreenState extends State<AppStartupScreen> {
         }
 
         if (snapshot.data!) {
-          return AppShell(onThemeModeChanged: widget.onThemeModeChanged);
+          return AppShell(
+            onThemeModeChanged: widget.onThemeModeChanged,
+            onBiometricLockChanged: widget.onBiometricLockChanged,
+          );
         }
 
         return OnboardingScreen(

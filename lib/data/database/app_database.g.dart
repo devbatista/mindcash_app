@@ -5695,6 +5695,20 @@ class $AppSettingsTable extends AppSettings
     requiredDuringInsert: false,
     defaultValue: const Constant('system'),
   );
+  static const VerificationMeta _biometricLockEnabledMeta =
+      const VerificationMeta('biometricLockEnabled');
+  @override
+  late final GeneratedColumn<bool> biometricLockEnabled = GeneratedColumn<bool>(
+    'biometric_lock_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("biometric_lock_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5724,6 +5738,7 @@ class $AppSettingsTable extends AppSettings
     currencyCode,
     hasCompletedOnboarding,
     themeMode,
+    biometricLockEnabled,
     createdAt,
     updatedAt,
   ];
@@ -5774,6 +5789,15 @@ class $AppSettingsTable extends AppSettings
         themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
       );
     }
+    if (data.containsKey('biometric_lock_enabled')) {
+      context.handle(
+        _biometricLockEnabledMeta,
+        biometricLockEnabled.isAcceptableOrUnknown(
+          data['biometric_lock_enabled']!,
+          _biometricLockEnabledMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5819,6 +5843,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}theme_mode'],
       )!,
+      biometricLockEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}biometric_lock_enabled'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -5842,6 +5870,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String currencyCode;
   final bool hasCompletedOnboarding;
   final String themeMode;
+  final bool biometricLockEnabled;
   final DateTime createdAt;
   final DateTime updatedAt;
   const AppSetting({
@@ -5850,6 +5879,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.currencyCode,
     required this.hasCompletedOnboarding,
     required this.themeMode,
+    required this.biometricLockEnabled,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -5861,6 +5891,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['currency_code'] = Variable<String>(currencyCode);
     map['has_completed_onboarding'] = Variable<bool>(hasCompletedOnboarding);
     map['theme_mode'] = Variable<String>(themeMode);
+    map['biometric_lock_enabled'] = Variable<bool>(biometricLockEnabled);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -5873,6 +5904,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       currencyCode: Value(currencyCode),
       hasCompletedOnboarding: Value(hasCompletedOnboarding),
       themeMode: Value(themeMode),
+      biometricLockEnabled: Value(biometricLockEnabled),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -5891,6 +5923,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
         json['hasCompletedOnboarding'],
       ),
       themeMode: serializer.fromJson<String>(json['themeMode']),
+      biometricLockEnabled: serializer.fromJson<bool>(
+        json['biometricLockEnabled'],
+      ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -5904,6 +5939,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'currencyCode': serializer.toJson<String>(currencyCode),
       'hasCompletedOnboarding': serializer.toJson<bool>(hasCompletedOnboarding),
       'themeMode': serializer.toJson<String>(themeMode),
+      'biometricLockEnabled': serializer.toJson<bool>(biometricLockEnabled),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -5915,6 +5951,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     String? currencyCode,
     bool? hasCompletedOnboarding,
     String? themeMode,
+    bool? biometricLockEnabled,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => AppSetting(
@@ -5924,6 +5961,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     hasCompletedOnboarding:
         hasCompletedOnboarding ?? this.hasCompletedOnboarding,
     themeMode: themeMode ?? this.themeMode,
+    biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -5938,6 +5976,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ? data.hasCompletedOnboarding.value
           : this.hasCompletedOnboarding,
       themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
+      biometricLockEnabled: data.biometricLockEnabled.present
+          ? data.biometricLockEnabled.value
+          : this.biometricLockEnabled,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -5951,6 +5992,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('currencyCode: $currencyCode, ')
           ..write('hasCompletedOnboarding: $hasCompletedOnboarding, ')
           ..write('themeMode: $themeMode, ')
+          ..write('biometricLockEnabled: $biometricLockEnabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -5964,6 +6006,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     currencyCode,
     hasCompletedOnboarding,
     themeMode,
+    biometricLockEnabled,
     createdAt,
     updatedAt,
   );
@@ -5976,6 +6019,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.currencyCode == this.currencyCode &&
           other.hasCompletedOnboarding == this.hasCompletedOnboarding &&
           other.themeMode == this.themeMode &&
+          other.biometricLockEnabled == this.biometricLockEnabled &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -5986,6 +6030,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String> currencyCode;
   final Value<bool> hasCompletedOnboarding;
   final Value<String> themeMode;
+  final Value<bool> biometricLockEnabled;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const AppSettingsCompanion({
@@ -5994,6 +6039,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.currencyCode = const Value.absent(),
     this.hasCompletedOnboarding = const Value.absent(),
     this.themeMode = const Value.absent(),
+    this.biometricLockEnabled = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -6003,6 +6049,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.currencyCode = const Value.absent(),
     this.hasCompletedOnboarding = const Value.absent(),
     this.themeMode = const Value.absent(),
+    this.biometricLockEnabled = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : userName = Value(userName),
@@ -6014,6 +6061,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<String>? currencyCode,
     Expression<bool>? hasCompletedOnboarding,
     Expression<String>? themeMode,
+    Expression<bool>? biometricLockEnabled,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -6024,6 +6072,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (hasCompletedOnboarding != null)
         'has_completed_onboarding': hasCompletedOnboarding,
       if (themeMode != null) 'theme_mode': themeMode,
+      if (biometricLockEnabled != null)
+        'biometric_lock_enabled': biometricLockEnabled,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -6035,6 +6085,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<String>? currencyCode,
     Value<bool>? hasCompletedOnboarding,
     Value<String>? themeMode,
+    Value<bool>? biometricLockEnabled,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -6045,6 +6096,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       themeMode: themeMode ?? this.themeMode,
+      biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -6070,6 +6122,11 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (themeMode.present) {
       map['theme_mode'] = Variable<String>(themeMode.value);
     }
+    if (biometricLockEnabled.present) {
+      map['biometric_lock_enabled'] = Variable<bool>(
+        biometricLockEnabled.value,
+      );
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6087,6 +6144,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('currencyCode: $currencyCode, ')
           ..write('hasCompletedOnboarding: $hasCompletedOnboarding, ')
           ..write('themeMode: $themeMode, ')
+          ..write('biometricLockEnabled: $biometricLockEnabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -10744,6 +10802,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<String> currencyCode,
       Value<bool> hasCompletedOnboarding,
       Value<String> themeMode,
+      Value<bool> biometricLockEnabled,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -10754,6 +10813,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<String> currencyCode,
       Value<bool> hasCompletedOnboarding,
       Value<String> themeMode,
+      Value<bool> biometricLockEnabled,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -10789,6 +10849,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<String> get themeMode => $composableBuilder(
     column: $table.themeMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get biometricLockEnabled => $composableBuilder(
+    column: $table.biometricLockEnabled,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10837,6 +10902,11 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get biometricLockEnabled => $composableBuilder(
+    column: $table.biometricLockEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10875,6 +10945,11 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<String> get themeMode =>
       $composableBuilder(column: $table.themeMode, builder: (column) => column);
+
+  GeneratedColumn<bool> get biometricLockEnabled => $composableBuilder(
+    column: $table.biometricLockEnabled,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -10919,6 +10994,7 @@ class $$AppSettingsTableTableManager
                 Value<String> currencyCode = const Value.absent(),
                 Value<bool> hasCompletedOnboarding = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
+                Value<bool> biometricLockEnabled = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => AppSettingsCompanion(
@@ -10927,6 +11003,7 @@ class $$AppSettingsTableTableManager
                 currencyCode: currencyCode,
                 hasCompletedOnboarding: hasCompletedOnboarding,
                 themeMode: themeMode,
+                biometricLockEnabled: biometricLockEnabled,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -10937,6 +11014,7 @@ class $$AppSettingsTableTableManager
                 Value<String> currencyCode = const Value.absent(),
                 Value<bool> hasCompletedOnboarding = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
+                Value<bool> biometricLockEnabled = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => AppSettingsCompanion.insert(
@@ -10945,6 +11023,7 @@ class $$AppSettingsTableTableManager
                 currencyCode: currencyCode,
                 hasCompletedOnboarding: hasCompletedOnboarding,
                 themeMode: themeMode,
+                biometricLockEnabled: biometricLockEnabled,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

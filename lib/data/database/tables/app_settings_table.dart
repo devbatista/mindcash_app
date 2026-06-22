@@ -14,6 +14,9 @@ class AppSettings extends Table {
   TextColumn get themeMode =>
       text().withLength(min: 4, max: 6).withDefault(const Constant('system'))();
 
+  BoolColumn get biometricLockEnabled =>
+      boolean().withDefault(const Constant(false))();
+
   DateTimeColumn get createdAt => dateTime()();
 
   DateTimeColumn get updatedAt => dateTime()();

@@ -22,6 +22,7 @@ void main() {
     expect(settings.currencyCode, 'BRL');
     expect(settings.hasCompletedOnboarding, isFalse);
     expect(settings.themeMode, 'system');
+    expect(settings.biometricLockEnabled, isFalse);
   });
 
   test('updates user name and currency', () async {
@@ -39,6 +40,14 @@ void main() {
     final settings = await repository.getSettings();
 
     expect(settings.themeMode, 'dark');
+  });
+
+  test('updates biometric lock preference', () async {
+    await repository.updateBiometricLockEnabled(true);
+
+    final settings = await repository.getSettings();
+
+    expect(settings.biometricLockEnabled, isTrue);
   });
 
   test('marks onboarding as completed', () async {

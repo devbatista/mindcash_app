@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/app_settings_repository.dart';
@@ -13,9 +14,14 @@ import 'package:mindcash_app/presentation/widgets/error_state.dart';
 import 'package:mindcash_app/presentation/widgets/loading_state.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({required this.onThemeModeChanged, super.key});
+  const SettingsScreen({
+    required this.onThemeModeChanged,
+    required this.onBiometricLockChanged,
+    super.key,
+  });
 
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onBiometricLockChanged;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -23,8 +29,10 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _userNameController;
+  final _localAuth = LocalAuthentication();
   String _currencyCode = 'BRL';
   ThemeMode _themeMode = ThemeMode.system;
+  var _biometricLockEnabled = false;
   var _isSavingSettings = false;
   var _isResetting = false;
   var _didLoadData = false;
@@ -80,6 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               userNameController: _userNameController,
               currencyCode: _currencyCode,
               themeMode: _themeMode,
+              biometricLockEnabled: _biometricLockEnabled,
               isSaving: _isSavingSettings,
               onCurrencyChanged: (value) {
                 if (value == null) {
@@ -88,6 +97,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 setState(() => _currencyCode = value);
               },
               onThemeModeChanged: _changeThemeMode,
+              onBiometricLockChanged: _changeBiometricLockEnabled,
               onSave: _saveSettings,
             ),
             const SizedBox(height: 12),
@@ -123,6 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _userNameController.text = settings.userName;
     _currencyCode = settings.currencyCode;
     _themeMode = _themeModeFromValue(settings.themeMode);
+    _biometricLockEnabled = settings.biometricLockEnabled;
 
     return _SettingsData(categories: categories, counts: counts);
   }
@@ -262,6 +273,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _isResetting = false;
       _settingsData = _loadData();
     });
+    widget.onThemeModeChanged(ThemeMode.system);
+    widget.onBiometricLockChanged(false);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Dados locais resetados.')));
@@ -276,12 +289,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.onThemeModeChanged(themeMode);
   }
 
+  Future<void> _changeBiometricLockEnabled(bool enabled) async {
+    if (!enabled) {
+      setState(() => _biometricLockEnabled = false);
+      widget.onBiometricLockChanged(false);
+      return;
+    }
+
+    try {
+      final isSupported = await _localAuth.isDeviceSupported();
+      final canCheckBiometrics = await _localAuth.canCheckBiometrics;
+
+      if (!isSupported && !canCheckBiometrics) {
+        _showBiometricMessage(
+          'Este aparelho não tem biometria ou senha configurada.',
+        );
+        return;
+      }
+
+      final didAuthenticate = await _localAuth.authenticate(
+        localizedReason:
+            'Confirme sua identidade para ativar o bloqueio do MindCash.',
+        biometricOnly: false,
+        persistAcrossBackgrounding: true,
+      );
+
+      if (!mounted || !didAuthenticate) {
+        return;
+      }
+
+      setState(() => _biometricLockEnabled = true);
+      widget.onBiometricLockChanged(true);
+    } catch (_) {
+      _showBiometricMessage(
+        'Não foi possível ativar a biometria. Confira as configurações do aparelho.',
+      );
+    }
+  }
+
   ThemeMode _themeModeFromValue(String value) {
     return switch (value) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+  }
+
+  void _showBiometricMessage(String message) {
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -290,18 +351,22 @@ class _ProfileCard extends StatelessWidget {
     required this.userNameController,
     required this.currencyCode,
     required this.themeMode,
+    required this.biometricLockEnabled,
     required this.isSaving,
     required this.onCurrencyChanged,
     required this.onThemeModeChanged,
+    required this.onBiometricLockChanged,
     required this.onSave,
   });
 
   final TextEditingController userNameController;
   final String currencyCode;
   final ThemeMode themeMode;
+  final bool biometricLockEnabled;
   final bool isSaving;
   final ValueChanged<String?> onCurrencyChanged;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onBiometricLockChanged;
   final VoidCallback onSave;
 
   @override
@@ -361,6 +426,17 @@ class _ProfileCard extends StatelessWidget {
               onSelectionChanged: (selection) {
                 onThemeModeChanged(selection.single);
               },
+            ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.fingerprint),
+              title: const Text('Bloqueio por biometria'),
+              subtitle: const Text(
+                'Exigir biometria ou senha do aparelho ao abrir o app.',
+              ),
+              value: biometricLockEnabled,
+              onChanged: onBiometricLockChanged,
             ),
             const SizedBox(height: 12),
             Align(
