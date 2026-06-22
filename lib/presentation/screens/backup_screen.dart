@@ -24,6 +24,8 @@ class _BackupScreenState extends State<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       children: [
@@ -75,9 +77,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   Text(
                     _validationMessage!,
                     style: TextStyle(
-                      color: _isValidBackup
-                          ? AppColors.income
-                          : AppColors.expense,
+                      color: _isValidBackup ? colors.income : colors.expense,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

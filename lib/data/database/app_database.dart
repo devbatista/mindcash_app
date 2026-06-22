@@ -33,7 +33,7 @@ final class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -45,6 +45,9 @@ final class AppDatabase extends _$AppDatabase {
         }
         if (from < 3) {
           await m.addColumn(appSettings, appSettings.hasCompletedOnboarding);
+        }
+        if (from < 4) {
+          await m.addColumn(appSettings, appSettings.themeMode);
         }
       },
     );

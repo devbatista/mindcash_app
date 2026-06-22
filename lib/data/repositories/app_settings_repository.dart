@@ -23,6 +23,7 @@ class AppSettingsRepository {
             userName: '',
             currencyCode: const Value('BRL'),
             hasCompletedOnboarding: const Value(false),
+            themeMode: const Value('system'),
             createdAt: now,
             updatedAt: now,
           ),
@@ -36,6 +37,7 @@ class AppSettingsRepository {
   Future<void> updateSettings({
     required String userName,
     required String currencyCode,
+    String? themeMode,
     bool? hasCompletedOnboarding,
   }) async {
     final settings = await getSettings();
@@ -46,6 +48,7 @@ class AppSettingsRepository {
       AppSettingsCompanion(
         userName: Value(userName.trim()),
         currencyCode: Value(currencyCode),
+        themeMode: Value.absentIfNull(themeMode),
         hasCompletedOnboarding: Value.absentIfNull(hasCompletedOnboarding),
         updatedAt: Value(DateTime.now()),
       ),
@@ -60,6 +63,16 @@ class AppSettingsRepository {
       userName: userName,
       currencyCode: currencyCode,
       hasCompletedOnboarding: true,
+    );
+  }
+
+  Future<void> updateThemeMode(String themeMode) async {
+    final settings = await getSettings();
+
+    await updateSettings(
+      userName: settings.userName,
+      currencyCode: settings.currencyCode,
+      themeMode: themeMode,
     );
   }
 }

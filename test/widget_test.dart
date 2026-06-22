@@ -62,7 +62,12 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Rafael');
     await tester.enterText(find.byType(TextFormField).at(1), 'Banco');
-    await tester.enterText(find.byType(TextFormField).at(2), '4500');
+    await tester.drag(find.byType(ListView), const Offset(0, -320));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Saldo inicial'),
+      '4500',
+    );
     await tester.ensureVisible(find.text('Começar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Começar'));

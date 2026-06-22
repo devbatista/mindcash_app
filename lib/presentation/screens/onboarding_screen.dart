@@ -18,6 +18,8 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const _logoAsset = 'assets/branding/logo.png';
+
   final _formKey = GlobalKey<FormState>();
   final _userNameController = TextEditingController();
   final _accountNameController = TextEditingController(text: 'Carteira');
@@ -44,6 +46,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
             children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Image.asset(
+                  _logoAsset,
+                  height: 160,
+                  semanticLabel: 'MindCash',
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
                 'MindCash',
                 style: theme.textTheme.headlineLarge?.copyWith(

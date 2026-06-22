@@ -20,11 +20,12 @@ class TransactionListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final amountColor = switch (type) {
-      'income' => AppColors.income,
-      'expense' => AppColors.expense,
-      'transfer' => AppColors.transfer,
-      _ => AppColors.textPrimary,
+      'income' => colors.income,
+      'expense' => colors.expense,
+      'transfer' => colors.transfer,
+      _ => colors.textPrimary,
     };
 
     return ListTile(

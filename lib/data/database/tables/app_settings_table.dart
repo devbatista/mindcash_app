@@ -11,6 +11,9 @@ class AppSettings extends Table {
   BoolColumn get hasCompletedOnboarding =>
       boolean().withDefault(const Constant(false))();
 
+  TextColumn get themeMode =>
+      text().withLength(min: 4, max: 6).withDefault(const Constant('system'))();
+
   DateTimeColumn get createdAt => dateTime()();
 
   DateTimeColumn get updatedAt => dateTime()();

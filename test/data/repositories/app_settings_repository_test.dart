@@ -21,6 +21,7 @@ void main() {
     expect(settings.userName, isEmpty);
     expect(settings.currencyCode, 'BRL');
     expect(settings.hasCompletedOnboarding, isFalse);
+    expect(settings.themeMode, 'system');
   });
 
   test('updates user name and currency', () async {
@@ -30,6 +31,14 @@ void main() {
 
     expect(settings.userName, 'Rafael');
     expect(settings.currencyCode, 'BRL');
+  });
+
+  test('updates theme mode', () async {
+    await repository.updateThemeMode('dark');
+
+    final settings = await repository.getSettings();
+
+    expect(settings.themeMode, 'dark');
   });
 
   test('marks onboarding as completed', () async {

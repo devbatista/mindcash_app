@@ -13,7 +13,9 @@ import 'package:mindcash_app/presentation/widgets/error_state.dart';
 import 'package:mindcash_app/presentation/widgets/loading_state.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({required this.onThemeModeChanged, super.key});
+
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -22,6 +24,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _userNameController;
   String _currencyCode = 'BRL';
+  ThemeMode _themeMode = ThemeMode.system;
   var _isSavingSettings = false;
   var _isResetting = false;
   var _didLoadData = false;
@@ -76,6 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _ProfileCard(
               userNameController: _userNameController,
               currencyCode: _currencyCode,
+              themeMode: _themeMode,
               isSaving: _isSavingSettings,
               onCurrencyChanged: (value) {
                 if (value == null) {
@@ -83,6 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
                 setState(() => _currencyCode = value);
               },
+              onThemeModeChanged: _changeThemeMode,
               onSave: _saveSettings,
             ),
             const SizedBox(height: 12),
@@ -117,6 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     _userNameController.text = settings.userName;
     _currencyCode = settings.currencyCode;
+    _themeMode = _themeModeFromValue(settings.themeMode);
 
     return _SettingsData(categories: categories, counts: counts);
   }
@@ -264,21 +270,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _reload() {
     setState(() => _settingsData = _loadData());
   }
+
+  Future<void> _changeThemeMode(ThemeMode themeMode) async {
+    setState(() => _themeMode = themeMode);
+    widget.onThemeModeChanged(themeMode);
+  }
+
+  ThemeMode _themeModeFromValue(String value) {
+    return switch (value) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+  }
 }
 
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.userNameController,
     required this.currencyCode,
+    required this.themeMode,
     required this.isSaving,
     required this.onCurrencyChanged,
+    required this.onThemeModeChanged,
     required this.onSave,
   });
 
   final TextEditingController userNameController;
   final String currencyCode;
+  final ThemeMode themeMode;
   final bool isSaving;
   final ValueChanged<String?> onCurrencyChanged;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
   final VoidCallback onSave;
 
   @override
@@ -307,6 +330,37 @@ class _ProfileCard extends StatelessWidget {
               decoration: const InputDecoration(labelText: 'Moeda padrão'),
               items: const [DropdownMenuItem(value: 'BRL', child: Text('BRL'))],
               onChanged: onCurrencyChanged,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Tema',
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.brightness_auto),
+                  label: Text('Sistema'),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: Icon(Icons.light_mode),
+                  label: Text('Claro'),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: Icon(Icons.dark_mode),
+                  label: Text('Escuro'),
+                ),
+              ],
+              selected: {themeMode},
+              onSelectionChanged: (selection) {
+                onThemeModeChanged(selection.single);
+              },
             ),
             const SizedBox(height: 12),
             Align(

@@ -5,34 +5,50 @@ final class AppTheme {
   const AppTheme._();
 
   static ThemeData light() {
+    return _build(brightness: Brightness.light, colors: AppThemeColors.light);
+  }
+
+  static ThemeData dark() {
+    return _build(brightness: Brightness.dark, colors: AppThemeColors.dark);
+  }
+
+  static ThemeData _build({
+    required Brightness brightness,
+    required AppThemeColors colors,
+  }) {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
-      brightness: Brightness.light,
+      brightness: brightness,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      extensions: [colors],
       fontFamily: null,
-      scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: const AppBarTheme(
+      scaffoldBackgroundColor: colors.background,
+      appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.background,
+        foregroundColor: colors.textPrimary,
+      ),
+      textTheme: ThemeData(brightness: brightness).textTheme.apply(
+        bodyColor: colors.textPrimary,
+        displayColor: colors.textPrimary,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: AppColors.surface,
+        color: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: colors.border),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.primarySoft,
+        backgroundColor: colors.surface,
+        indicatorColor: colors.primarySoft,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -44,6 +60,11 @@ final class AppTheme {
         backgroundColor: colorScheme.inverseSurface,
         contentTextStyle: TextStyle(color: colorScheme.onInverseSurface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: brightness == Brightness.dark,
+        fillColor: colors.surface,
+        border: const OutlineInputBorder(),
       ),
     );
   }

@@ -5679,6 +5679,22 @@ class $AppSettingsTable extends AppSettings
         ),
         defaultValue: const Constant(false),
       );
+  static const VerificationMeta _themeModeMeta = const VerificationMeta(
+    'themeMode',
+  );
+  @override
+  late final GeneratedColumn<String> themeMode = GeneratedColumn<String>(
+    'theme_mode',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 4,
+      maxTextLength: 6,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('system'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5707,6 +5723,7 @@ class $AppSettingsTable extends AppSettings
     userName,
     currencyCode,
     hasCompletedOnboarding,
+    themeMode,
     createdAt,
     updatedAt,
   ];
@@ -5751,6 +5768,12 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('theme_mode')) {
+      context.handle(
+        _themeModeMeta,
+        themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5792,6 +5815,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}has_completed_onboarding'],
       )!,
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -5814,6 +5841,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String userName;
   final String currencyCode;
   final bool hasCompletedOnboarding;
+  final String themeMode;
   final DateTime createdAt;
   final DateTime updatedAt;
   const AppSetting({
@@ -5821,6 +5849,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.userName,
     required this.currencyCode,
     required this.hasCompletedOnboarding,
+    required this.themeMode,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -5831,6 +5860,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['user_name'] = Variable<String>(userName);
     map['currency_code'] = Variable<String>(currencyCode);
     map['has_completed_onboarding'] = Variable<bool>(hasCompletedOnboarding);
+    map['theme_mode'] = Variable<String>(themeMode);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -5842,6 +5872,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       userName: Value(userName),
       currencyCode: Value(currencyCode),
       hasCompletedOnboarding: Value(hasCompletedOnboarding),
+      themeMode: Value(themeMode),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -5859,6 +5890,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hasCompletedOnboarding: serializer.fromJson<bool>(
         json['hasCompletedOnboarding'],
       ),
+      themeMode: serializer.fromJson<String>(json['themeMode']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -5871,6 +5903,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'userName': serializer.toJson<String>(userName),
       'currencyCode': serializer.toJson<String>(currencyCode),
       'hasCompletedOnboarding': serializer.toJson<bool>(hasCompletedOnboarding),
+      'themeMode': serializer.toJson<String>(themeMode),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -5881,6 +5914,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     String? userName,
     String? currencyCode,
     bool? hasCompletedOnboarding,
+    String? themeMode,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => AppSetting(
@@ -5889,6 +5923,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     currencyCode: currencyCode ?? this.currencyCode,
     hasCompletedOnboarding:
         hasCompletedOnboarding ?? this.hasCompletedOnboarding,
+    themeMode: themeMode ?? this.themeMode,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -5902,6 +5937,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hasCompletedOnboarding: data.hasCompletedOnboarding.present
           ? data.hasCompletedOnboarding.value
           : this.hasCompletedOnboarding,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -5914,6 +5950,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('userName: $userName, ')
           ..write('currencyCode: $currencyCode, ')
           ..write('hasCompletedOnboarding: $hasCompletedOnboarding, ')
+          ..write('themeMode: $themeMode, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -5926,6 +5963,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     userName,
     currencyCode,
     hasCompletedOnboarding,
+    themeMode,
     createdAt,
     updatedAt,
   );
@@ -5937,6 +5975,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.userName == this.userName &&
           other.currencyCode == this.currencyCode &&
           other.hasCompletedOnboarding == this.hasCompletedOnboarding &&
+          other.themeMode == this.themeMode &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -5946,6 +5985,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String> userName;
   final Value<String> currencyCode;
   final Value<bool> hasCompletedOnboarding;
+  final Value<String> themeMode;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const AppSettingsCompanion({
@@ -5953,6 +5993,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.userName = const Value.absent(),
     this.currencyCode = const Value.absent(),
     this.hasCompletedOnboarding = const Value.absent(),
+    this.themeMode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -5961,6 +6002,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     required String userName,
     this.currencyCode = const Value.absent(),
     this.hasCompletedOnboarding = const Value.absent(),
+    this.themeMode = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : userName = Value(userName),
@@ -5971,6 +6013,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<String>? userName,
     Expression<String>? currencyCode,
     Expression<bool>? hasCompletedOnboarding,
+    Expression<String>? themeMode,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -5980,6 +6023,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (currencyCode != null) 'currency_code': currencyCode,
       if (hasCompletedOnboarding != null)
         'has_completed_onboarding': hasCompletedOnboarding,
+      if (themeMode != null) 'theme_mode': themeMode,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -5990,6 +6034,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<String>? userName,
     Value<String>? currencyCode,
     Value<bool>? hasCompletedOnboarding,
+    Value<String>? themeMode,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -5999,6 +6044,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       currencyCode: currencyCode ?? this.currencyCode,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
+      themeMode: themeMode ?? this.themeMode,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -6021,6 +6067,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
         hasCompletedOnboarding.value,
       );
     }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6037,6 +6086,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('userName: $userName, ')
           ..write('currencyCode: $currencyCode, ')
           ..write('hasCompletedOnboarding: $hasCompletedOnboarding, ')
+          ..write('themeMode: $themeMode, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -10693,6 +10743,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       required String userName,
       Value<String> currencyCode,
       Value<bool> hasCompletedOnboarding,
+      Value<String> themeMode,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -10702,6 +10753,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<String> userName,
       Value<String> currencyCode,
       Value<bool> hasCompletedOnboarding,
+      Value<String> themeMode,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -10732,6 +10784,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<bool> get hasCompletedOnboarding => $composableBuilder(
     column: $table.hasCompletedOnboarding,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10775,6 +10832,11 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10810,6 +10872,9 @@ class $$AppSettingsTableAnnotationComposer
     column: $table.hasCompletedOnboarding,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get themeMode =>
+      $composableBuilder(column: $table.themeMode, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -10853,6 +10918,7 @@ class $$AppSettingsTableTableManager
                 Value<String> userName = const Value.absent(),
                 Value<String> currencyCode = const Value.absent(),
                 Value<bool> hasCompletedOnboarding = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => AppSettingsCompanion(
@@ -10860,6 +10926,7 @@ class $$AppSettingsTableTableManager
                 userName: userName,
                 currencyCode: currencyCode,
                 hasCompletedOnboarding: hasCompletedOnboarding,
+                themeMode: themeMode,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -10869,6 +10936,7 @@ class $$AppSettingsTableTableManager
                 required String userName,
                 Value<String> currencyCode = const Value.absent(),
                 Value<bool> hasCompletedOnboarding = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => AppSettingsCompanion.insert(
@@ -10876,6 +10944,7 @@ class $$AppSettingsTableTableManager
                 userName: userName,
                 currencyCode: currencyCode,
                 hasCompletedOnboarding: hasCompletedOnboarding,
+                themeMode: themeMode,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

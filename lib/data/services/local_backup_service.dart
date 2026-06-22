@@ -354,6 +354,7 @@ class LocalBackupService {
               hasCompletedOnboarding: Value(
                 _optionalBool(map, 'hasCompletedOnboarding'),
               ),
+              themeMode: Value(_nullableString(map, 'themeMode') ?? 'system'),
               createdAt: _date(map, 'createdAt'),
               updatedAt: _date(map, 'updatedAt'),
             ),
@@ -482,6 +483,7 @@ class LocalBackupService {
     'userName': settings.userName,
     'currencyCode': settings.currencyCode,
     'hasCompletedOnboarding': settings.hasCompletedOnboarding,
+    'themeMode': settings.themeMode,
     'createdAt': settings.createdAt.toIso8601String(),
     'updatedAt': settings.updatedAt.toIso8601String(),
   };

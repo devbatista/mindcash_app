@@ -257,6 +257,7 @@ class _TransactionList extends StatelessWidget {
     }
 
     final grouped = _groupByDate(transactions);
+    final colors = context.appColors;
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
@@ -271,17 +272,17 @@ class _TransactionList extends StatelessWidget {
               padding: const EdgeInsets.only(top: 16, bottom: 8),
               child: Text(
                 _formatDate(group.date),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: colors.textPrimary,
                 ),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -295,7 +296,7 @@ class _TransactionList extends StatelessWidget {
                       background: Container(
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 18),
-                        color: AppColors.expense,
+                        color: colors.expense,
                         child: const Icon(Icons.delete, color: Colors.white),
                       ),
                       child: InkWell(

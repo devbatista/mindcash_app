@@ -12,13 +12,17 @@ import 'package:mindcash_app/presentation/widgets/error_state.dart';
 import 'package:mindcash_app/presentation/widgets/loading_state.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({required this.onThemeModeChanged, super.key});
+
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
+  static const _logoAsset = 'assets/branding/logo.png';
+
   int _currentIndex = 0;
   DateTime _selectedDashboardMonth = DateTime.now();
 
@@ -57,7 +61,10 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isDashboard ? 'MindCash' : screen.title),
+        toolbarHeight: isDashboard ? 92 : null,
+        title: isDashboard
+            ? Image.asset(_logoAsset, height: 76, semanticLabel: 'MindCash')
+            : Text(screen.title),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -122,11 +129,13 @@ class _AppShellState extends State<AppShell> {
       1 => const TransactionsScreen(),
       2 => const AccountsScreen(),
       3 => const CardsScreen(),
-      _ => const MoreScreen(),
+      _ => MoreScreen(onThemeModeChanged: widget.onThemeModeChanged),
     };
   }
 
   Future<void> _openCreateMenu() {
+    final colors = context.appColors;
+
     return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -148,21 +157,21 @@ class _AppShellState extends State<AppShell> {
                 const SizedBox(height: 12),
                 _CreateActionTile(
                   icon: Icons.arrow_downward,
-                  color: AppColors.expense,
+                  color: colors.expense,
                   title: 'Despesa',
                   subtitle: 'Registrar um gasto ou pagamento',
                   onTap: () => _selectCreateAction(context, 'expense'),
                 ),
                 _CreateActionTile(
                   icon: Icons.arrow_upward,
-                  color: AppColors.income,
+                  color: colors.income,
                   title: 'Receita',
                   subtitle: 'Registrar dinheiro recebido',
                   onTap: () => _selectCreateAction(context, 'income'),
                 ),
                 _CreateActionTile(
                   icon: Icons.swap_horiz,
-                  color: AppColors.transfer,
+                  color: colors.transfer,
                   title: 'Transferência',
                   subtitle: 'Mover saldo entre contas',
                   onTap: () => _selectCreateAction(context, 'transfer'),

@@ -221,6 +221,8 @@ class _MonthlySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -237,21 +239,19 @@ class _MonthlySummaryCard extends StatelessWidget {
             _ReportValueRow(
               label: 'Receitas',
               valueCents: summary.incomeCents,
-              color: AppColors.income,
+              color: colors.income,
             ),
             const Divider(),
             _ReportValueRow(
               label: 'Despesas',
               valueCents: summary.expenseCents,
-              color: AppColors.expense,
+              color: colors.expense,
             ),
             const Divider(),
             _ReportValueRow(
               label: 'Resultado',
               valueCents: summary.resultCents,
-              color: summary.resultCents >= 0
-                  ? AppColors.income
-                  : AppColors.expense,
+              color: summary.resultCents >= 0 ? colors.income : colors.expense,
             ),
           ],
         ),
@@ -347,6 +347,7 @@ class _BalanceEvolutionSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final maxAmount = points.fold<int>(
       1,
       (max, point) =>
@@ -389,8 +390,8 @@ class _BalanceEvolutionSection extends StatelessWidget {
                                     width: 22,
                                     decoration: BoxDecoration(
                                       color: point.resultCents >= 0
-                                          ? AppColors.income
-                                          : AppColors.expense,
+                                          ? colors.income
+                                          : colors.expense,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                   ),
@@ -447,22 +448,21 @@ class _ComparisonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPositive = diffCents >= 0;
+    final colors = context.appColors;
+    final valueColor = isPositive ? colors.income : colors.expense;
 
     return Row(
       children: [
         Expanded(child: Text(label)),
         Icon(
           isPositive ? Icons.trending_up : Icons.trending_down,
-          color: isPositive ? AppColors.income : AppColors.expense,
+          color: valueColor,
           size: 18,
         ),
         const SizedBox(width: 6),
         Text(
           MoneyFormatter.brl(diffCents),
-          style: TextStyle(
-            color: isPositive ? AppColors.income : AppColors.expense,
-            fontWeight: FontWeight.w900,
-          ),
+          style: TextStyle(color: valueColor, fontWeight: FontWeight.w900),
         ),
       ],
     );
@@ -502,7 +502,7 @@ class _CategoryExpenseRow extends StatelessWidget {
         LinearProgressIndicator(
           value: item.percent / 100,
           color: Color(item.colorValue),
-          backgroundColor: AppColors.border,
+          backgroundColor: context.appColors.border,
         ),
       ],
     );

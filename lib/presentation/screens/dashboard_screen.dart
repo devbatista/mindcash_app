@@ -30,17 +30,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 120),
       children: [
         _GreetingHeader(userName: widget.summary.userName),
         const SizedBox(height: 28),
-        const Text(
+        Text(
           'Visão geral',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: colors.textPrimary,
           ),
         ),
         const SizedBox(height: 14),
@@ -85,13 +87,15 @@ class _GreetingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Text(
       'Olá, $userName',
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 28,
         height: 1.2,
         fontWeight: FontWeight.w900,
-        color: AppColors.textPrimary,
+        color: colors.textPrimary,
       ),
     );
   }
@@ -110,14 +114,16 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: colors.primary,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: AppColors.primaryShadow,
+            color: colors.primaryShadow,
             blurRadius: 18,
             offset: Offset(0, 10),
           ),
@@ -191,15 +197,17 @@ class _BalanceBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.primarySoft,
+            color: colors.primarySoft,
           ),
         ),
         const SizedBox(height: 8),
@@ -231,18 +239,20 @@ class _MonthSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Resumo do mês',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: colors.textPrimary,
                 ),
               ),
             ),
@@ -255,19 +265,19 @@ class _MonthSummary extends StatelessWidget {
                   vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: colors.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       summary.monthLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -282,11 +292,11 @@ class _MonthSummary extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: AppColors.shadow,
+                color: colors.shadow,
                 blurRadius: 16,
                 offset: Offset(0, 8),
               ),
@@ -300,7 +310,7 @@ class _MonthSummary extends StatelessWidget {
                   summary.monthlyIncomeCents,
                   isBalanceVisible,
                 ),
-                valueColor: AppColors.income,
+                valueColor: colors.income,
               ),
               const _Divider(),
               _SummaryRow(
@@ -309,7 +319,7 @@ class _MonthSummary extends StatelessWidget {
                   summary.monthlyExpenseCents,
                   isBalanceVisible,
                 ),
-                valueColor: AppColors.expense,
+                valueColor: colors.expense,
               ),
               const _Divider(),
               _SummaryRow(
@@ -319,8 +329,8 @@ class _MonthSummary extends StatelessWidget {
                   isBalanceVisible,
                 ),
                 valueColor: summary.monthlyResultCents >= 0
-                    ? AppColors.income
-                    : AppColors.expense,
+                    ? colors.income
+                    : colors.expense,
               ),
             ],
           ),
@@ -357,6 +367,8 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -364,10 +376,10 @@ class _SummaryRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
           ),
@@ -390,7 +402,7 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(height: 1, color: AppColors.border);
+    return Divider(height: 1, color: context.appColors.border);
   }
 }
 
@@ -405,6 +417,8 @@ class _CategorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     if (items.isEmpty) {
       return const _CompactEmptySection(
         title: 'Gastos por categoria',
@@ -418,24 +432,24 @@ class _CategorySection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Gastos por categoria',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: colors.textPrimary,
                 ),
               ),
             ),
             TextButton(
               onPressed: onShowAllTransactions,
-              child: const Text(
+              child: Text(
                 'Ver todas',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
+                  color: colors.primary,
                 ),
               ),
             ),
@@ -476,6 +490,8 @@ class _AccountsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     if (accounts.isEmpty) {
       return const _CompactEmptySection(
         title: 'Contas',
@@ -487,12 +503,12 @@ class _AccountsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Contas',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: colors.textPrimary,
           ),
         ),
         const SizedBox(height: 14),
@@ -525,13 +541,15 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Container(
       width: 180,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,19 +558,19 @@ class _AccountCard extends StatelessWidget {
             account.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           const Spacer(),
           Text(
             _formatMoney(account.balanceCents, isBalanceVisible),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
-              color: AppColors.primary,
+              color: colors.primary,
             ),
           ),
         ],
@@ -572,6 +590,8 @@ class _RecentTransactionsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     if (transactions.isEmpty) {
       return const _CompactEmptySection(
         title: 'Últimas transações',
@@ -583,19 +603,19 @@ class _RecentTransactionsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Últimas transações',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: colors.textPrimary,
           ),
         ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -682,22 +702,24 @@ class _CompactEmptySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: colors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: EmptyState(
@@ -718,6 +740,8 @@ class _CategoryLegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -735,10 +759,10 @@ class _CategoryLegendRow extends StatelessWidget {
             child: Text(
               item.name,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textMuted,
+                color: colors.textMuted,
               ),
             ),
           ),
@@ -748,20 +772,20 @@ class _CategoryLegendRow extends StatelessWidget {
             child: Text(
               '${item.percent}%',
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ),
           const SizedBox(width: 10),
           Text(
             MoneyFormatter.brl(item.amountCents),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
+              color: colors.textMuted,
             ),
           ),
         ],

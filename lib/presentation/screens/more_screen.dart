@@ -19,15 +19,17 @@ import 'package:mindcash_app/presentation/widgets/money_field.dart';
 import 'package:mindcash_app/presentation/widgets/primary_button.dart';
 
 class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key});
+  const MoreScreen({required this.onThemeModeChanged, super.key});
+
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   Widget build(BuildContext context) {
-    return const DefaultTabController(
+    return DefaultTabController(
       length: 4,
       child: Column(
         children: [
-          TabBar(
+          const TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
@@ -40,10 +42,10 @@ class MoreScreen extends StatelessWidget {
           Expanded(
             child: TabBarView(
               children: [
-                SettingsScreen(),
-                _RecurrencesTab(),
-                ReportsScreen(),
-                BackupScreen(),
+                SettingsScreen(onThemeModeChanged: onThemeModeChanged),
+                const _RecurrencesTab(),
+                const ReportsScreen(),
+                const BackupScreen(),
               ],
             ),
           ),
@@ -190,7 +192,8 @@ class _RecurrenceListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isIncome = recurrence.type == 'income';
-    final color = isIncome ? AppColors.income : AppColors.expense;
+    final colors = context.appColors;
+    final color = isIncome ? colors.income : colors.expense;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
