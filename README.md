@@ -1,17 +1,28 @@
-# mindcash_app
+# MindCash
 
-A new Flutter project.
+App de finanças pessoais em Flutter que funciona sem internet. Os dados ficam no aparelho.
 
-## Getting Started
+## Funcionalidades
 
-This project is a starting point for a Flutter application.
+- Contas, categorias e lançamentos
+- Cartões de crédito, faturas e parcelamentos
+- Lançamentos recorrentes
+- Painel com resumo do mês e relatórios
+- Bloqueio do app por biometria
+- Backup local
 
-A few resources to get you started if this is your first Flutter project:
+## Stack
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Flutter
+- Drift (SQLite) como banco local
+- `local_auth` para biometria
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+O código está separado em `data` (banco e repositórios), `domain` (modelos e serviços) e `presentation` (telas e widgets).
+
+## Rodando
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run
+```
