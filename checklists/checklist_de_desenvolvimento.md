@@ -4,12 +4,12 @@ App financeiro pessoal em Flutter, offline-first, simples de usar e preparado pa
 
 ## Princípios do projeto
 
-- [ ] Banco local como fonte principal dos dados
-- [ ] Funcionar bem sem internet
-- [ ] UX simples, rápida e focada no uso diário
-- [ ] Arquitetura clara, sem overengineering
-- [ ] Poucas dependências e com propósito claro
-- [ ] Dados preparados para sincronização futura
+- [x] Banco local como fonte principal dos dados
+- [x] Funcionar bem sem internet
+- [x] UX simples, rápida e focada no uso diário
+- [x] Arquitetura clara, sem overengineering
+- [x] Poucas dependências e com propósito claro
+- [x] Dados preparados para sincronização futura
 
 ---
 
@@ -18,7 +18,7 @@ App financeiro pessoal em Flutter, offline-first, simples de usar e preparado pa
 - [x] Criar projeto Flutter
 - [x] Definir nome final do app: MindCash
 - [x] Configurar package name: `com.devbatista.mindcash`
-- [ ] Rodar app base no Android
+- [ ] Rodar app base no Android (teste real no aparelho: banco, biometria, compartilhar e escolher arquivo de backup)
 - [x] Rodar app base no iOS
 - [x] Remover template padrão do contador
 - [x] Configurar título do app
@@ -314,6 +314,43 @@ App financeiro pessoal em Flutter, offline-first, simples de usar e preparado pa
 - [x] Revisar fluxo com uma mão
 - [x] Revisar performance com muitos registros
 - [x] Revisar acessibilidade básica
+
+---
+
+## 20. Revisão do MVP
+
+### Banco no Android
+- [x] Abrir o banco com `driftDatabase()` (drift_flutter) na pasta de suporte do app
+- [x] Migrar o arquivo antigo do iOS (`Library/Application Support/MindCash`) sem perder dados
+- [x] Tema AppCompat no `LaunchTheme` (exigência do local_auth)
+
+### Cartão de crédito
+- [x] Vincular despesas ao cartão (`creditCardId`, schema 6)
+- [x] Escolher Conta ou Cartão na nova despesa
+- [x] Fatura somar só as despesas e parcelas do próprio cartão
+- [x] Despesa no cartão entrar nos relatórios sem reduzir saldo de conta
+- [x] Pagar fatura escolhendo a conta (`invoice_payment`, fora dos totais do mês)
+- [x] Excluir o pagamento reabre a fatura
+- [x] Total das faturas em aberto no Dashboard
+
+### Saldo e parcelas
+- [x] Saldo atual só com lançamentos até hoje
+- [x] Saldo previsto com lançamentos futuros
+- [x] Parcelas no dia 31 caem no último dia dos meses curtos
+- [x] Bloquear transferência para a própria conta
+
+### Performance
+- [x] Saldos e totais do mês com agregações em SQL
+- [x] Dashboard com uma consulta de saldos e só as 5 últimas transações
+
+### Backup
+- [x] Exportar JSON/CSV como arquivo pelo menu nativo
+- [x] Importar escolhendo o arquivo
+- [x] Compartilhar o backup de segurança depois de importar
+
+### Ajustes
+- [x] Saudação sem nome quando o usuário não informou
+- [x] UUID v4 nos novos registros
 
 ---
 
