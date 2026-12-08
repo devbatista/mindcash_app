@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
+import 'package:mindcash_app/core/utils/uuid.dart';
 
 class TransactionRepository {
   const TransactionRepository(this._database);
@@ -31,7 +32,7 @@ class TransactionRepository {
         .into(_database.transactions)
         .insert(
           TransactionsCompanion.insert(
-            uuid: _createUuid(now),
+            uuid: generateUuid(),
             type: type,
             amountCents: amountCents,
             description: description.trim(),
@@ -435,10 +436,6 @@ class TransactionRepository {
     if (type != 'invoice_payment' && creditCardId != null) {
       throw ArgumentError('Só despesas podem ser lançadas no cartão.');
     }
-  }
-
-  String _createUuid(DateTime now) {
-    return 'transaction-${now.microsecondsSinceEpoch}';
   }
 
   String? _nullIfBlank(String? value) {

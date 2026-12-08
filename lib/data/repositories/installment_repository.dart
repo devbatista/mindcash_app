@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:mindcash_app/core/utils/date_utils.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
+import 'package:mindcash_app/core/utils/uuid.dart';
 
 class InstallmentRepository {
   const InstallmentRepository(this._database);
@@ -26,7 +27,7 @@ class InstallmentRepository {
     );
 
     final now = DateTime.now();
-    final purchaseUuid = 'purchase-${now.microsecondsSinceEpoch}';
+    final purchaseUuid = generateUuid();
     final amounts = _splitAmount(totalCents, installmentCount);
     final created = <Installment>[];
 
@@ -57,7 +58,7 @@ class InstallmentRepository {
           .into(_database.installments)
           .insert(
             InstallmentsCompanion.insert(
-              uuid: 'installment-${now.microsecondsSinceEpoch}-$index',
+              uuid: generateUuid(),
               purchaseUuid: purchaseUuid,
               description: description.trim(),
               totalCents: totalCents,

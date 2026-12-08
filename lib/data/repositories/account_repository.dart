@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
+import 'package:mindcash_app/core/utils/uuid.dart';
 
 class AccountRepository {
   const AccountRepository(this._database);
@@ -16,7 +17,7 @@ class AccountRepository {
         .into(_database.accounts)
         .insert(
           AccountsCompanion.insert(
-            uuid: _createUuid(now),
+            uuid: generateUuid(),
             name: name.trim(),
             type: type,
             initialBalanceCents: Value(initialBalanceCents),
@@ -94,9 +95,5 @@ class AccountRepository {
             .get();
 
     return destinationTransactions.isNotEmpty;
-  }
-
-  String _createUuid(DateTime now) {
-    return 'account-${now.microsecondsSinceEpoch}';
   }
 }
