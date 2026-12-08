@@ -3,6 +3,7 @@ import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/category_repository.dart';
 import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
+import 'package:mindcash_app/data/repositories/installment_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 import 'package:mindcash_app/domain/services/dashboard_service.dart';
 
@@ -85,5 +86,27 @@ void main() {
     expect(summary.cardsBalanceCents, -15000);
     expect(summary.totalBalanceCents, 0);
     expect(summary.monthlyExpenseCents, -15000);
+  });
+
+  test('shows projected balance with future installments', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Banco',
+      type: 'checking',
+      initialBalanceCents: 100000,
+    );
+    final now = DateTime.now();
+    await InstallmentRepository(database).createInstallmentPurchase(
+      description: 'Notebook',
+      totalCents: 30000,
+      installmentCount: 3,
+      purchaseDate: DateTime(now.year, now.month, now.day),
+      accountId: account.id,
+    );
+
+    final summary = await dashboardService.getSummary();
+
+    expect(summary.totalBalanceCents, 90000);
+    expect(summary.accountCards.single.balanceCents, 90000);
+    expect(summary.projectedBalanceCents, 70000);
   });
 }
