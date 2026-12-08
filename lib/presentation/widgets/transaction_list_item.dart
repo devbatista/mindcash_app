@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:mindcash_app/core/theme/app_colors.dart';
 import 'package:mindcash_app/core/utils/money_formatter.dart';
 
+/// Tipos exibidos como saída de dinheiro (valor negativo).
+bool isOutflowType(String type) {
+  return type == 'expense' || type == 'invoice_payment';
+}
+
 class TransactionListItem extends StatelessWidget {
   const TransactionListItem({
     required this.description,
@@ -24,7 +29,7 @@ class TransactionListItem extends StatelessWidget {
     final amountColor = switch (type) {
       'income' => colors.income,
       'expense' => colors.expense,
-      'transfer' => colors.transfer,
+      'transfer' || 'invoice_payment' => colors.transfer,
       _ => colors.textPrimary,
     };
 
@@ -39,7 +44,9 @@ class TransactionListItem extends StatelessWidget {
       subtitle: Text(categoryName),
       trailing: Text(
         hiddenAmountLabel ??
-            MoneyFormatter.brl(type == 'expense' ? -amountCents : amountCents),
+            MoneyFormatter.brl(
+              isOutflowType(type) ? -amountCents : amountCents,
+            ),
         style: TextStyle(color: amountColor, fontWeight: FontWeight.w800),
       ),
     );

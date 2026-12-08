@@ -177,4 +177,31 @@ void main() {
     expect(may.categoryExpenses.single.amountCents, 8000);
     expect(june.expenseCents, 0);
   });
+
+  test('ignores invoice payments in report totals', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Banco',
+      type: 'checking',
+    );
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 100000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+    await transactionRepository.createTransaction(
+      type: 'invoice_payment',
+      amountCents: 30000,
+      description: 'Fatura Nubank',
+      date: DateTime(2024, 5, 17),
+      sourceAccountId: account.id,
+      creditCardId: card.id,
+    );
+
+    final summary = await service.getSummary(month: DateTime(2024, 5));
+
+    expect(summary.incomeCents, 0);
+    expect(summary.expenseCents, 0);
+    expect(summary.categoryExpenses, isEmpty);
+  });
 }

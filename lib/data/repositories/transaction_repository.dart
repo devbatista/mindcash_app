@@ -136,11 +136,25 @@ class TransactionRepository {
   Future<void> deactivateTransaction(int id) {
     final now = DateTime.now();
 
-    return (_database.update(
-      _database.transactions,
-    )..where((transaction) => transaction.id.equals(id))).write(
-      TransactionsCompanion(updatedAt: Value(now), deletedAt: Value(now)),
-    );
+    return _database.transaction(() async {
+      await (_database.update(
+        _database.transactions,
+      )..where((transaction) => transaction.id.equals(id))).write(
+        TransactionsCompanion(updatedAt: Value(now), deletedAt: Value(now)),
+      );
+
+      // Apagar o pagamento de uma fatura reabre a fatura.
+      await (_database.update(
+        _database.invoices,
+      )..where((invoice) => invoice.paymentTransactionId.equals(id))).write(
+        InvoicesCompanion(
+          isPaid: const Value(false),
+          paidAt: const Value(null),
+          paymentTransactionId: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
+    });
   }
 
   Future<void> deleteTransaction(int id) {
@@ -185,7 +199,8 @@ class TransactionRepository {
         balance -= transaction.amountCents;
       }
 
-      if (transaction.type == 'transfer' &&
+      if ((transaction.type == 'transfer' ||
+              transaction.type == 'invoice_payment') &&
           transaction.sourceAccountId == accountId) {
         balance -= transaction.amountCents;
       }

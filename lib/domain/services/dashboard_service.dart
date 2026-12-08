@@ -70,7 +70,9 @@ class DashboardService {
 
         return DashboardTransactionSummary(
           description: transaction.description,
-          categoryName: category?.name ?? 'Sem categoria',
+          categoryName: transaction.type == 'invoice_payment'
+              ? 'Pagamento de fatura'
+              : category?.name ?? 'Sem categoria',
           amountCents: transaction.amountCents,
           type: transaction.type,
         );

@@ -124,7 +124,10 @@ void main() {
     },
   );
 
-  test('registers invoice payment', () async {
+  test('marks empty invoice as paid without moving money', () async {
+    final account = await AccountRepository(
+      database,
+    ).createAccount(name: 'Banco', type: 'checking');
     final card = await repository.createCreditCard(
       name: 'Nubank',
       limitCents: 500000,
@@ -134,6 +137,7 @@ void main() {
 
     final invoice = await repository.registerInvoicePayment(
       card,
+      accountId: account.id,
       month: DateTime(2024, 5),
     );
     final summary = await repository.calculateCurrentInvoice(
@@ -145,5 +149,79 @@ void main() {
     expect(invoice.paidAt, isNotNull);
     expect(invoice.dueDate, DateTime(2024, 6, 10));
     expect(summary.isPaid, isTrue);
+    expect(invoice.paymentTransactionId, isNull);
+    expect(await TransactionRepository(database).listTransactions(), isEmpty);
   });
+
+  test(
+    'pays invoice from chosen account without counting as expense',
+    () async {
+      final account = await AccountRepository(database).createAccount(
+        name: 'Banco',
+        type: 'checking',
+        initialBalanceCents: 100000,
+      );
+      final card = await repository.createCreditCard(
+        name: 'Nubank',
+        limitCents: 500000,
+        closingDay: 10,
+        dueDay: 17,
+      );
+      final transactionRepository = TransactionRepository(database);
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 30000,
+        description: 'Mercado',
+        date: DateTime(2024, 5, 5),
+        creditCardId: card.id,
+      );
+
+      final invoice = await repository.registerInvoicePayment(
+        card,
+        accountId: account.id,
+        month: DateTime(2024, 5),
+        paidAt: DateTime(2024, 5, 17),
+      );
+      final payment = await transactionRepository.getById(
+        invoice.paymentTransactionId!,
+      );
+
+      expect(invoice.isPaid, isTrue);
+      expect(invoice.totalCents, 30000);
+      expect(payment.type, 'invoice_payment');
+      expect(payment.amountCents, 30000);
+      expect(payment.sourceAccountId, account.id);
+      expect(payment.creditCardId, card.id);
+      expect(payment.date, DateTime(2024, 5, 17));
+      expect(
+        await transactionRepository.calculateAccountBalance(account.id),
+        70000,
+      );
+      expect(
+        await transactionRepository.calculateMonthlyExpense(DateTime(2024, 5)),
+        30000,
+      );
+      await expectLater(
+        () => repository.registerInvoicePayment(
+          card,
+          accountId: account.id,
+          month: DateTime(2024, 5),
+        ),
+        throwsStateError,
+      );
+
+      await transactionRepository.deactivateTransaction(payment.id);
+
+      final reopened = await repository.calculateCurrentInvoice(
+        card,
+        month: DateTime(2024, 5),
+      );
+      expect(reopened.isPaid, isFalse);
+      expect(reopened.invoice!.paymentTransactionId, isNull);
+      expect(
+        await transactionRepository.calculateAccountBalance(account.id),
+        100000,
+      );
+    },
+  );
 }
