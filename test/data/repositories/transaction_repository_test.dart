@@ -333,4 +333,72 @@ void main() {
       );
     },
   );
+
+  test(
+    'current balance ignores future transactions; projected includes',
+    () async {
+      final account = await accountRepository.createAccount(
+        name: 'Conta corrente',
+        type: 'checking',
+        initialBalanceCents: 100000,
+      );
+      final today = DateTime(2026, 4, 15);
+
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 10000,
+        description: 'Hoje à noite',
+        date: DateTime(2026, 4, 15, 22, 30),
+        sourceAccountId: account.id,
+      );
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 30000,
+        description: 'Parcela futura',
+        date: DateTime(2026, 4, 16),
+        sourceAccountId: account.id,
+      );
+
+      expect(
+        await transactionRepository.calculateAccountBalance(
+          account.id,
+          today: today,
+        ),
+        90000,
+      );
+      expect(
+        await transactionRepository.calculateTotalBalance(today: today),
+        90000,
+      );
+      expect(
+        await transactionRepository.calculateProjectedAccountBalance(
+          account.id,
+        ),
+        60000,
+      );
+      expect(
+        await transactionRepository.calculateProjectedTotalBalance(),
+        60000,
+      );
+    },
+  );
+
+  test('rejects transfer to the same account', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Conta corrente',
+      type: 'checking',
+    );
+
+    expect(
+      () => transactionRepository.createTransfer(
+        amountCents: 1000,
+        description: 'Transferência',
+        date: DateTime(2026, 4, 29),
+        sourceAccountId: account.id,
+        destinationAccountId: account.id,
+      ),
+      throwsArgumentError,
+    );
+    expect(await transactionRepository.listTransactions(), isEmpty);
+  });
 }

@@ -48,6 +48,8 @@ class DashboardService {
           : settings.userName,
       monthLabel: _formatMonth(selectedMonth),
       totalBalanceCents: await transactionRepository.calculateTotalBalance(),
+      projectedBalanceCents: await transactionRepository
+          .calculateProjectedTotalBalance(),
       accountsBalanceCents: accountCards.fold<int>(
         0,
         (total, account) => total + account.balanceCents,

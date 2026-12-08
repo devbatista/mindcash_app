@@ -3,6 +3,7 @@ final class DashboardSummary {
     required this.userName,
     required this.monthLabel,
     required this.totalBalanceCents,
+    required this.projectedBalanceCents,
     required this.accountsBalanceCents,
     required this.cardsBalanceCents,
     required this.monthlyIncomeCents,
@@ -16,6 +17,9 @@ final class DashboardSummary {
   final String userName;
   final String monthLabel;
   final int totalBalanceCents;
+
+  /// Saldo total contando lançamentos futuros (parcelas, agendados).
+  final int projectedBalanceCents;
   final int accountsBalanceCents;
   final int cardsBalanceCents;
   final int monthlyIncomeCents;

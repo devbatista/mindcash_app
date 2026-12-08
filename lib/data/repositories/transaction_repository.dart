@@ -180,12 +180,28 @@ class TransactionRepository {
     );
   }
 
-  Future<int> calculateAccountBalance(int accountId) async {
+  /// Saldo atual: só lançamentos até hoje (inclusive).
+  Future<int> calculateAccountBalance(int accountId, {DateTime? today}) {
+    return _calculateAccountBalance(
+      accountId,
+      endDate: _endOfDay(today ?? DateTime.now()),
+    );
+  }
+
+  /// Saldo previsto: inclui lançamentos futuros (ex.: parcelas a vencer).
+  Future<int> calculateProjectedAccountBalance(int accountId) {
+    return _calculateAccountBalance(accountId);
+  }
+
+  Future<int> _calculateAccountBalance(
+    int accountId, {
+    DateTime? endDate,
+  }) async {
     final account = await (_database.select(
       _database.accounts,
     )..where((account) => account.id.equals(accountId))).getSingle();
 
-    final transactions = await listTransactions();
+    final transactions = await listTransactions(endDate: endDate);
     var balance = account.initialBalanceCents;
 
     for (final transaction in transactions) {
@@ -214,7 +230,21 @@ class TransactionRepository {
     return balance;
   }
 
-  Future<int> calculateTotalBalance() async {
+  /// Soma dos saldos atuais das contas ativas.
+  Future<int> calculateTotalBalance({DateTime? today}) {
+    return _calculateTotalBalance(
+      (accountId) => calculateAccountBalance(accountId, today: today),
+    );
+  }
+
+  /// Soma dos saldos previstos das contas ativas.
+  Future<int> calculateProjectedTotalBalance() {
+    return _calculateTotalBalance(calculateProjectedAccountBalance);
+  }
+
+  Future<int> _calculateTotalBalance(
+    Future<int> Function(int accountId) balanceOf,
+  ) async {
     final accounts =
         await (_database.select(_database.accounts)..where(
               (account) =>
@@ -225,10 +255,14 @@ class TransactionRepository {
     var total = 0;
 
     for (final account in accounts) {
-      total += await calculateAccountBalance(account.id);
+      total += await balanceOf(account.id);
     }
 
     return total;
+  }
+
+  DateTime _endOfDay(DateTime date) {
+    return DateTime(date.year, date.month, date.day + 1);
   }
 
   Future<int> calculateMonthlyIncome(DateTime month) async {
@@ -292,6 +326,12 @@ class TransactionRepository {
 
     if (type == 'transfer' && destinationAccountId == null) {
       throw ArgumentError('Transferência precisa de uma conta de destino.');
+    }
+
+    if (type == 'transfer' && destinationAccountId == sourceAccountId) {
+      throw ArgumentError(
+        'A conta de destino deve ser diferente da conta de origem.',
+      );
     }
 
     if (type == 'expense') {

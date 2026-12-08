@@ -166,6 +166,14 @@ class _BalanceCard extends StatelessWidget {
               color: Colors.white,
             ),
           ),
+          if (summary.projectedBalanceCents != summary.totalBalanceCents) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Previsto com lançamentos futuros: '
+              '${_formatMoney(summary.projectedBalanceCents, isVisible)}',
+              style: const TextStyle(color: Colors.white70),
+            ),
+          ],
           const SizedBox(height: 30),
           Row(
             children: [

@@ -239,7 +239,12 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
                           )
                           .toList(),
                       onChanged: (value) {
-                        setState(() => _sourceAccountId = value);
+                        setState(() {
+                          _sourceAccountId = value;
+                          if (_destinationAccountId == value) {
+                            _destinationAccountId = null;
+                          }
+                        });
                       },
                       validator: (value) {
                         if (value == null) {
@@ -272,6 +277,10 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
                       validator: (value) {
                         if (value == null) {
                           return 'Selecione uma conta de destino.';
+                        }
+
+                        if (value == _sourceAccountId) {
+                          return 'Escolha uma conta diferente da origem.';
                         }
 
                         return null;

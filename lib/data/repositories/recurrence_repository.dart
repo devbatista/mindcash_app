@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:mindcash_app/core/utils/date_utils.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 
@@ -34,7 +35,7 @@ class RecurrenceRepository {
             amountCents: amountCents,
             description: description.trim(),
             dayOfMonth: dayOfMonth,
-            nextDueDate: _dateWithClampedDay(nextDueDate, dayOfMonth),
+            nextDueDate: dateWithClampedDay(nextDueDate, dayOfMonth),
             accountId: accountId,
             categoryId: Value.absentIfNull(categoryId),
             note: Value.absentIfNull(_nullIfBlank(note)),
@@ -80,7 +81,7 @@ class RecurrenceRepository {
       recurrence
           .copyWith(
             description: recurrence.description.trim(),
-            nextDueDate: _dateWithClampedDay(
+            nextDueDate: dateWithClampedDay(
               recurrence.nextDueDate,
               recurrence.dayOfMonth,
             ),
@@ -181,13 +182,7 @@ class RecurrenceRepository {
   }
 
   DateTime _nextMonthlyDueDate(DateTime date, int dayOfMonth) {
-    return _dateWithClampedDay(DateTime(date.year, date.month + 1), dayOfMonth);
-  }
-
-  DateTime _dateWithClampedDay(DateTime month, int day) {
-    final lastDay = DateTime(month.year, month.month + 1, 0).day;
-
-    return DateTime(month.year, month.month, day.clamp(1, lastDay));
+    return dateWithClampedDay(DateTime(date.year, date.month + 1), dayOfMonth);
   }
 
   void _validateRecurrence({
