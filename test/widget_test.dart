@@ -140,6 +140,49 @@ void main() {
     expect(find.text('Saldo total'), findsOneWidget);
   });
 
+  testWidgets('creates credit card expense from new transaction form', (
+    tester,
+  ) async {
+    await AccountRepository(
+      database,
+    ).createAccount(name: 'Carteira', type: 'wallet');
+    await CategoryRepository(
+      database,
+    ).createCategory(name: 'Mercado', type: 'expense');
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+
+    await pumpMindCashApp(tester);
+
+    await openNewTransaction(tester);
+
+    await tester.tap(find.text('Cartão'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '4590');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Livro');
+    await tester.scrollUntilVisible(
+      find.text('Salvar'),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    final transactions = await TransactionRepository(
+      database,
+    ).listActiveTransactions();
+
+    expect(transactions, hasLength(1));
+    expect(transactions.single.creditCardId, card.id);
+    expect(transactions.single.sourceAccountId, isNull);
+  });
+
   testWidgets('toggles dashboard amount visibility', (tester) async {
     await pumpMindCashApp(tester);
 
