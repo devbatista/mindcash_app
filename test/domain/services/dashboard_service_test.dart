@@ -163,4 +163,10 @@ void main() {
       expect(summary.categoryExpenses.map((item) => item.percent), [57, 43]);
     },
   );
+
+  test('keeps user name empty when it was not informed', () async {
+    final summary = await dashboardService.getSummary(month: DateTime(2026, 4));
+
+    expect(summary.userName, isEmpty);
+  });
 }

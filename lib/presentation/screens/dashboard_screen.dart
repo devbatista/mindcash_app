@@ -90,7 +90,7 @@ class _GreetingHeader extends StatelessWidget {
     final colors = context.appColors;
 
     return Text(
-      'Olá, $userName',
+      userName.isEmpty ? 'Olá!' : 'Olá, $userName',
       style: TextStyle(
         fontSize: 28,
         height: 1.2,

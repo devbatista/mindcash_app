@@ -55,6 +55,17 @@ void main() {
     expect(find.text('Novo'), findsOneWidget);
   });
 
+  testWidgets('greets without a name when user name is empty', (tester) async {
+    await AppSettingsRepository(
+      database,
+    ).completeOnboarding(userName: '', currencyCode: 'BRL');
+
+    await pumpMindCashApp(tester);
+
+    expect(find.text('Olá!'), findsOneWidget);
+    expect(find.textContaining('DevBatista'), findsNothing);
+  });
+
   testWidgets('completes initial onboarding', (tester) async {
     await LocalBackupService(database).resetAllData();
 

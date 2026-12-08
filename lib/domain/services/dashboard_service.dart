@@ -49,9 +49,8 @@ class DashboardService {
     );
 
     return DashboardSummary(
-      userName: settings.userName.trim().isEmpty
-          ? 'DevBatista'
-          : settings.userName,
+      // Vazio quando o usuário não informou o nome.
+      userName: settings.userName.trim(),
       monthLabel: _formatMonth(selectedMonth),
       totalBalanceCents: accountsBalanceCents,
       projectedBalanceCents: accounts.fold<int>(
