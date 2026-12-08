@@ -116,4 +116,28 @@ void main() {
     expect(activeInstallments, hasLength(2));
     expect(transactions, hasLength(2));
   });
+
+  test('keeps installments on the last day of shorter months', () async {
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+
+    final installments = await repository.createInstallmentPurchase(
+      description: 'Celular',
+      totalCents: 40000,
+      installmentCount: 4,
+      purchaseDate: DateTime(2025, 1, 31),
+      creditCardId: card.id,
+    );
+
+    expect(installments.map((installment) => installment.dueDate), [
+      DateTime(2025, 1, 31),
+      DateTime(2025, 2, 28),
+      DateTime(2025, 3, 31),
+      DateTime(2025, 4, 30),
+    ]);
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:mindcash_app/core/utils/date_utils.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/installment_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
@@ -277,7 +278,7 @@ class CreditCardRepository {
 
   /// Mês de referência da fatura em que cai uma compra feita em [date].
   DateTime _invoiceMonthFor(CreditCard creditCard, DateTime date) {
-    final closingDate = _dateWithClampedDay(date, creditCard.closingDay);
+    final closingDate = dateWithClampedDay(date, creditCard.closingDay);
     final day = DateTime(date.year, date.month, date.day);
 
     return day.isAfter(closingDate)
@@ -296,18 +297,18 @@ class CreditCardRepository {
   _InvoicePeriod _buildInvoicePeriod(CreditCard creditCard, DateTime month) {
     final referenceMonth = DateTime(month.year, month.month);
     final previousMonth = DateTime(month.year, month.month - 1);
-    final previousClosingDate = _dateWithClampedDay(
+    final previousClosingDate = dateWithClampedDay(
       previousMonth,
       creditCard.closingDay,
     );
-    final closingDate = _dateWithClampedDay(
+    final closingDate = dateWithClampedDay(
       referenceMonth,
       creditCard.closingDay,
     );
     final dueMonth = creditCard.dueDay > creditCard.closingDay
         ? referenceMonth
         : DateTime(month.year, month.month + 1);
-    final dueDate = _dateWithClampedDay(dueMonth, creditCard.dueDay);
+    final dueDate = dateWithClampedDay(dueMonth, creditCard.dueDay);
 
     return _InvoicePeriod(
       referenceMonth: referenceMonth,
@@ -316,12 +317,6 @@ class CreditCardRepository {
       endDate: closingDate.add(const Duration(days: 1)),
       dueDate: dueDate,
     );
-  }
-
-  DateTime _dateWithClampedDay(DateTime month, int day) {
-    final lastDay = DateTime(month.year, month.month + 1, 0).day;
-
-    return DateTime(month.year, month.month, day.clamp(1, lastDay));
   }
 
   void _validateCreditCard({

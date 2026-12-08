@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:mindcash_app/core/utils/date_utils.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 
@@ -31,9 +32,8 @@ class InstallmentRepository {
 
     for (var index = 0; index < installmentCount; index++) {
       final installmentNumber = index + 1;
-      final dueDate = DateTime(
-        purchaseDate.year,
-        purchaseDate.month + index,
+      final dueDate = dateWithClampedDay(
+        DateTime(purchaseDate.year, purchaseDate.month + index),
         purchaseDate.day,
       );
       final amountCents = amounts[index];
