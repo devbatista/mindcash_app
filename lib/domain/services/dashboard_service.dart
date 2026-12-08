@@ -13,33 +13,39 @@ class DashboardService {
   Future<DashboardSummary> getSummary({DateTime? month}) async {
     final selectedMonth = month ?? DateTime.now();
     final settings = await AppSettingsRepository(_database).getSettings();
-    final accountRepository = AccountRepository(_database);
     final transactionRepository = TransactionRepository(_database);
 
-    final accounts = await accountRepository.listActiveAccounts();
-    final transactions = await transactionRepository.listTransactions();
-    final monthTransactions = await transactionRepository.listTransactions(
-      startDate: DateTime(selectedMonth.year, selectedMonth.month),
-      endDate: DateTime(selectedMonth.year, selectedMonth.month + 1),
+    final accounts = await AccountRepository(_database).listActiveAccounts();
+    final balances = await transactionRepository.calculateAccountBalances();
+    final projectedBalances = await transactionRepository
+        .calculateAccountBalances(projected: true);
+    final recentTransactions = await transactionRepository.listTransactions(
+      limit: 5,
     );
+    final monthlyIncome = await transactionRepository.calculateMonthlyIncome(
+      selectedMonth,
+    );
+    final monthlyExpense = await transactionRepository.calculateMonthlyExpense(
+      selectedMonth,
+    );
+    final expensesByCategory = await transactionRepository
+        .sumMonthlyExpensesByCategory(selectedMonth);
     final categories = await _database.select(_database.categories).get();
+    final categoriesById = {
+      for (final category in categories) category.id: category,
+    };
 
-    final accountCards = <DashboardAccountSummary>[];
-    for (final account in accounts) {
-      accountCards.add(
+    final accountCards = [
+      for (final account in accounts)
         DashboardAccountSummary(
           name: account.name,
           type: account.type,
-          balanceCents: await transactionRepository.calculateAccountBalance(
-            account.id,
-          ),
+          balanceCents: balances[account.id] ?? 0,
         ),
-      );
-    }
-
-    final categoryExpenses = _buildCategoryExpenses(
-      transactions: monthTransactions,
-      categories: categories,
+    ];
+    final accountsBalanceCents = accountCards.fold<int>(
+      0,
+      (total, account) => total + account.balanceCents,
     );
 
     return DashboardSummary(
@@ -47,32 +53,26 @@ class DashboardService {
           ? 'DevBatista'
           : settings.userName,
       monthLabel: _formatMonth(selectedMonth),
-      totalBalanceCents: await transactionRepository.calculateTotalBalance(),
-      projectedBalanceCents: await transactionRepository
-          .calculateProjectedTotalBalance(),
-      accountsBalanceCents: accountCards.fold<int>(
+      totalBalanceCents: accountsBalanceCents,
+      projectedBalanceCents: accounts.fold<int>(
         0,
-        (total, account) => total + account.balanceCents,
+        (total, account) => total + (projectedBalances[account.id] ?? 0),
       ),
+      accountsBalanceCents: accountsBalanceCents,
       // Negativo, como as saídas: é o que se deve nos cartões.
       cardsBalanceCents: -await CreditCardRepository(
         _database,
       ).calculateAllOpenInvoicesTotal(),
-      monthlyIncomeCents: await transactionRepository.calculateMonthlyIncome(
-        selectedMonth,
-      ),
-      monthlyExpenseCents: -await transactionRepository.calculateMonthlyExpense(
-        selectedMonth,
-      ),
-      monthlyResultCents: await transactionRepository.calculateMonthlyResult(
-        selectedMonth,
-      ),
+      monthlyIncomeCents: monthlyIncome,
+      monthlyExpenseCents: -monthlyExpense,
+      monthlyResultCents: monthlyIncome - monthlyExpense,
       accountCards: accountCards,
-      categoryExpenses: categoryExpenses,
-      recentTransactions: transactions.take(5).map((transaction) {
-        final category = categories
-            .where((category) => category.id == transaction.categoryId)
-            .firstOrNull;
+      categoryExpenses: _buildCategoryExpenses(
+        totalsByCategoryId: expensesByCategory,
+        categoriesById: categoriesById,
+      ),
+      recentTransactions: recentTransactions.map((transaction) {
+        final category = categoriesById[transaction.categoryId];
 
         return DashboardTransactionSummary(
           description: transaction.description,
@@ -87,23 +87,9 @@ class DashboardService {
   }
 
   List<DashboardCategorySummary> _buildCategoryExpenses({
-    required List<Transaction> transactions,
-    required List<Category> categories,
+    required Map<int?, int> totalsByCategoryId,
+    required Map<int, Category> categoriesById,
   }) {
-    final totalsByCategoryId = <int?, int>{};
-
-    for (final transaction in transactions) {
-      if (transaction.type != 'expense') {
-        continue;
-      }
-
-      totalsByCategoryId.update(
-        transaction.categoryId,
-        (value) => value + transaction.amountCents,
-        ifAbsent: () => transaction.amountCents,
-      );
-    }
-
     final totalExpense = totalsByCategoryId.values.fold<int>(
       0,
       (total, amount) => total + amount,
@@ -114,9 +100,7 @@ class DashboardService {
     }
 
     final items = totalsByCategoryId.entries.map((entry) {
-      final category = categories
-          .where((category) => category.id == entry.key)
-          .firstOrNull;
+      final category = categoriesById[entry.key];
 
       return DashboardCategorySummary(
         name: category?.name ?? 'Sem categoria',

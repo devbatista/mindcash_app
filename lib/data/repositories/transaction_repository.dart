@@ -65,6 +65,7 @@ class TransactionRepository {
     String? type,
     String? search,
     int? creditCardId,
+    int? limit,
   }) {
     final normalizedSearch = search?.trim().toLowerCase();
 
@@ -108,7 +109,9 @@ class TransactionRepository {
           ..orderBy([
             (transaction) => OrderingTerm.desc(transaction.date),
             (transaction) => OrderingTerm.desc(transaction.id),
-          ]))
+          ])
+          // LIMIT -1 no SQLite = sem limite.
+          ..limit(limit ?? -1))
         .get();
   }
 
