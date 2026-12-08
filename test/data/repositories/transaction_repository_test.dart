@@ -382,4 +382,23 @@ void main() {
       );
     },
   );
+
+  test('rejects transfer to the same account', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Conta corrente',
+      type: 'checking',
+    );
+
+    expect(
+      () => transactionRepository.createTransfer(
+        amountCents: 1000,
+        description: 'Transferência',
+        date: DateTime(2026, 4, 29),
+        sourceAccountId: account.id,
+        destinationAccountId: account.id,
+      ),
+      throwsArgumentError,
+    );
+    expect(await transactionRepository.listTransactions(), isEmpty);
+  });
 }

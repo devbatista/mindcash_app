@@ -328,6 +328,12 @@ class TransactionRepository {
       throw ArgumentError('Transferência precisa de uma conta de destino.');
     }
 
+    if (type == 'transfer' && destinationAccountId == sourceAccountId) {
+      throw ArgumentError(
+        'A conta de destino deve ser diferente da conta de origem.',
+      );
+    }
+
     if (type == 'expense') {
       if ((sourceAccountId == null) == (creditCardId == null)) {
         throw ArgumentError('Informe uma conta ou um cartão para a despesa.');

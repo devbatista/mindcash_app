@@ -183,6 +183,46 @@ void main() {
     expect(transactions.single.sourceAccountId, isNull);
   });
 
+  testWidgets('transfer form never keeps destination equal to source', (
+    tester,
+  ) async {
+    final bank = await AccountRepository(
+      database,
+    ).createAccount(name: 'Banco', type: 'checking');
+    final wallet = await AccountRepository(
+      database,
+    ).createAccount(name: 'Carteira', type: 'wallet');
+
+    await pumpMindCashApp(tester);
+    await openNewTransaction(tester, type: 'Transferência');
+
+    // Origem padrão: Banco; destino padrão: Carteira. Troca a origem para
+    // Carteira e o destino precisa passar a ser Banco.
+    await tester.tap(find.byKey(const ValueKey('account-field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Carteira').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), '5000');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Saque');
+    await tester.scrollUntilVisible(
+      find.text('Salvar'),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    final transfer = (await TransactionRepository(
+      database,
+    ).listTransactions(type: 'transfer')).single;
+
+    expect(transfer.sourceAccountId, wallet.id);
+    expect(transfer.destinationAccountId, bank.id);
+  });
+
   testWidgets('toggles dashboard amount visibility', (tester) async {
     await pumpMindCashApp(tester);
 
