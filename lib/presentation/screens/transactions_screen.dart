@@ -421,7 +421,7 @@ class _TransactionDetailsSheetState extends State<_TransactionDetailsSheet> {
           const SizedBox(height: 8),
           Text(
             MoneyFormatter.brl(
-              widget.transaction.type == 'expense'
+              isOutflowType(widget.transaction.type)
                   ? -widget.transaction.amountCents
                   : widget.transaction.amountCents,
             ),
@@ -497,6 +497,7 @@ String _typeLabel(String type) {
     'income' => 'Receita',
     'expense' => 'Despesa',
     'transfer' => 'Transferência',
+    'invoice_payment' => 'Pagamento de fatura',
     _ => 'Transação',
   };
 }

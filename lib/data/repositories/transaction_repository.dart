@@ -11,8 +11,9 @@ class TransactionRepository {
     required int amountCents,
     required String description,
     required DateTime date,
-    required int sourceAccountId,
+    int? sourceAccountId,
     int? destinationAccountId,
+    int? creditCardId,
     int? categoryId,
     String? note,
   }) async {
@@ -20,7 +21,9 @@ class TransactionRepository {
       type: type,
       amountCents: amountCents,
       description: description,
+      sourceAccountId: sourceAccountId,
       destinationAccountId: destinationAccountId,
+      creditCardId: creditCardId,
     );
 
     final now = DateTime.now();
@@ -33,8 +36,9 @@ class TransactionRepository {
             amountCents: amountCents,
             description: description.trim(),
             date: date,
-            sourceAccountId: sourceAccountId,
+            sourceAccountId: Value.absentIfNull(sourceAccountId),
             destinationAccountId: Value.absentIfNull(destinationAccountId),
+            creditCardId: Value.absentIfNull(creditCardId),
             categoryId: Value.absentIfNull(categoryId),
             note: Value.absentIfNull(_nullIfBlank(note)),
             createdAt: now,
@@ -60,6 +64,7 @@ class TransactionRepository {
     DateTime? endDate,
     String? type,
     String? search,
+    int? creditCardId,
   }) {
     final normalizedSearch = search?.trim().toLowerCase();
 
@@ -85,6 +90,13 @@ class TransactionRepository {
             }
 
             return transaction.type.equals(type);
+          })
+          ..where((transaction) {
+            if (creditCardId == null) {
+              return const Constant(true);
+            }
+
+            return transaction.creditCardId.equals(creditCardId);
           })
           ..where((transaction) {
             if (normalizedSearch == null || normalizedSearch.isEmpty) {
@@ -124,11 +136,25 @@ class TransactionRepository {
   Future<void> deactivateTransaction(int id) {
     final now = DateTime.now();
 
-    return (_database.update(
-      _database.transactions,
-    )..where((transaction) => transaction.id.equals(id))).write(
-      TransactionsCompanion(updatedAt: Value(now), deletedAt: Value(now)),
-    );
+    return _database.transaction(() async {
+      await (_database.update(
+        _database.transactions,
+      )..where((transaction) => transaction.id.equals(id))).write(
+        TransactionsCompanion(updatedAt: Value(now), deletedAt: Value(now)),
+      );
+
+      // Apagar o pagamento de uma fatura reabre a fatura.
+      await (_database.update(
+        _database.invoices,
+      )..where((invoice) => invoice.paymentTransactionId.equals(id))).write(
+        InvoicesCompanion(
+          isPaid: const Value(false),
+          paidAt: const Value(null),
+          paymentTransactionId: const Value(null),
+          updatedAt: Value(now),
+        ),
+      );
+    });
   }
 
   Future<void> deleteTransaction(int id) {
@@ -173,7 +199,8 @@ class TransactionRepository {
         balance -= transaction.amountCents;
       }
 
-      if (transaction.type == 'transfer' &&
+      if ((transaction.type == 'transfer' ||
+              transaction.type == 'invoice_payment') &&
           transaction.sourceAccountId == accountId) {
         balance -= transaction.amountCents;
       }
@@ -243,7 +270,9 @@ class TransactionRepository {
     required String type,
     required int amountCents,
     required String description,
+    required int? sourceAccountId,
     required int? destinationAccountId,
+    required int? creditCardId,
   }) {
     if (amountCents <= 0) {
       throw ArgumentError.value(
@@ -263,6 +292,25 @@ class TransactionRepository {
 
     if (type == 'transfer' && destinationAccountId == null) {
       throw ArgumentError('Transferência precisa de uma conta de destino.');
+    }
+
+    if (type == 'expense') {
+      if ((sourceAccountId == null) == (creditCardId == null)) {
+        throw ArgumentError('Informe uma conta ou um cartão para a despesa.');
+      }
+      return;
+    }
+
+    if (sourceAccountId == null) {
+      throw ArgumentError('Informe a conta do lançamento.');
+    }
+
+    if (type == 'invoice_payment' && creditCardId == null) {
+      throw ArgumentError('Pagamento de fatura precisa do cartão.');
+    }
+
+    if (type != 'invoice_payment' && creditCardId != null) {
+      throw ArgumentError('Só despesas podem ser lançadas no cartão.');
     }
   }
 

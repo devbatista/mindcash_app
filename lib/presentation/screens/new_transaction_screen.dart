@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/category_repository.dart';
+import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 import 'package:mindcash_app/presentation/app/app_dependencies.dart';
 import 'package:mindcash_app/presentation/widgets/app_text_field.dart';
@@ -33,6 +34,8 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
   int? _categoryId;
   int? _sourceAccountId;
   int? _destinationAccountId;
+  int? _creditCardId;
+  bool _payWithCard = false;
   DateTime _date = DateTime.now();
   bool _isSaving = false;
 
@@ -122,6 +125,7 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
                         _type = value.single;
                         _categoryId = null;
                         _destinationAccountId = null;
+                        _payWithCard = false;
                       });
                     },
                   ),
@@ -170,31 +174,81 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  DropdownButtonFormField<int>(
-                    initialValue: _sourceAccountId,
-                    decoration: const InputDecoration(
-                      labelText: 'Conta',
-                      border: OutlineInputBorder(),
+                  if (_type == 'expense' && data.creditCards.isNotEmpty) ...[
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('Conta'),
+                          icon: Icon(Icons.account_balance_wallet),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('Cartão'),
+                          icon: Icon(Icons.credit_card),
+                        ),
+                      ],
+                      selected: {_payWithCard},
+                      onSelectionChanged: (value) {
+                        setState(() => _payWithCard = value.single);
+                      },
                     ),
-                    items: data.accounts
-                        .map(
-                          (account) => DropdownMenuItem(
-                            value: account.id,
-                            child: Text(account.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      setState(() => _sourceAccountId = value);
-                    },
-                    validator: (value) {
-                      if (value == null) {
-                        return 'Selecione uma conta.';
-                      }
+                    const SizedBox(height: 12),
+                  ],
+                  if (_payWithCard)
+                    DropdownButtonFormField<int>(
+                      key: const ValueKey('credit-card-field'),
+                      initialValue: _creditCardId,
+                      decoration: const InputDecoration(
+                        labelText: 'Cartão',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: data.creditCards
+                          .map(
+                            (card) => DropdownMenuItem(
+                              value: card.id,
+                              child: Text(card.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() => _creditCardId = value);
+                      },
+                      validator: (value) {
+                        if (value == null) {
+                          return 'Selecione um cartão.';
+                        }
 
-                      return null;
-                    },
-                  ),
+                        return null;
+                      },
+                    )
+                  else
+                    DropdownButtonFormField<int>(
+                      key: const ValueKey('account-field'),
+                      initialValue: _sourceAccountId,
+                      decoration: const InputDecoration(
+                        labelText: 'Conta',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: data.accounts
+                          .map(
+                            (account) => DropdownMenuItem(
+                              value: account.id,
+                              child: Text(account.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() => _sourceAccountId = value);
+                      },
+                      validator: (value) {
+                        if (value == null) {
+                          return 'Selecione uma conta.';
+                        }
+
+                        return null;
+                      },
+                    ),
                   const SizedBox(height: 12),
                   if (_type == 'transfer') ...[
                     DropdownButtonFormField<int>(
@@ -260,12 +314,22 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
 
     final accounts = await accountRepository.listActiveAccounts();
     final categories = await categoryRepository.listActiveCategories();
+    final creditCards = await CreditCardRepository(
+      database,
+    ).listActiveCreditCards();
 
-    return _TransactionFormData(accounts: accounts, categories: categories);
+    return _TransactionFormData(
+      accounts: accounts,
+      categories: categories,
+      creditCards: creditCards,
+    );
   }
 
   void _ensureDefaults(_TransactionFormData data) {
     _sourceAccountId ??= data.accounts.first.id;
+    if (data.creditCards.isNotEmpty) {
+      _creditCardId ??= data.creditCards.first.id;
+    }
 
     if (_type != 'transfer') {
       final categories = data.categoriesForType(_type);
@@ -319,7 +383,8 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
           amountCents: amountCents,
           description: _descriptionController.text,
           date: _date,
-          sourceAccountId: _sourceAccountId!,
+          sourceAccountId: _payWithCard ? null : _sourceAccountId,
+          creditCardId: _payWithCard ? _creditCardId : null,
           categoryId: _categoryId,
           note: _noteController.text,
         );
@@ -355,10 +420,12 @@ class _TransactionFormData {
   const _TransactionFormData({
     required this.accounts,
     required this.categories,
+    required this.creditCards,
   });
 
   final List<Account> accounts;
   final List<Category> categories;
+  final List<CreditCard> creditCards;
 
   List<Category> categoriesForType(String type) {
     return categories.where((category) => category.type == type).toList();

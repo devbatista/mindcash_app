@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:mindcash_app/data/database/tables/credit_cards_table.dart';
+import 'package:mindcash_app/data/database/tables/transactions_table.dart';
 
 class Invoices extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -19,6 +20,10 @@ class Invoices extends Table {
   BoolColumn get isPaid => boolean().withDefault(const Constant(false))();
 
   DateTimeColumn get paidAt => dateTime().nullable()();
+
+  /// Lançamento (invoice_payment) que pagou a fatura.
+  IntColumn get paymentTransactionId =>
+      integer().nullable().references(Transactions, #id)();
 
   TextColumn get syncStatus => text()
       .withLength(min: 1, max: 24)

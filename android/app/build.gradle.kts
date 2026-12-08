@@ -41,3 +41,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // O local_auth exige um LaunchTheme AppCompat (evita crash no Android 8 ou inferior).
+    implementation("androidx.appcompat:appcompat:1.7.1")
+}

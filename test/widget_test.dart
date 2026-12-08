@@ -140,6 +140,49 @@ void main() {
     expect(find.text('Saldo total'), findsOneWidget);
   });
 
+  testWidgets('creates credit card expense from new transaction form', (
+    tester,
+  ) async {
+    await AccountRepository(
+      database,
+    ).createAccount(name: 'Carteira', type: 'wallet');
+    await CategoryRepository(
+      database,
+    ).createCategory(name: 'Mercado', type: 'expense');
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+
+    await pumpMindCashApp(tester);
+
+    await openNewTransaction(tester);
+
+    await tester.tap(find.text('Cartão'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '4590');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Livro');
+    await tester.scrollUntilVisible(
+      find.text('Salvar'),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    final transactions = await TransactionRepository(
+      database,
+    ).listActiveTransactions();
+
+    expect(transactions, hasLength(1));
+    expect(transactions.single.creditCardId, card.id);
+    expect(transactions.single.sourceAccountId, isNull);
+  });
+
   testWidgets('toggles dashboard amount visibility', (tester) async {
     await pumpMindCashApp(tester);
 
@@ -307,6 +350,50 @@ void main() {
     expect(cards.single.name, 'Nubank');
     expect(find.text('Nubank'), findsOneWidget);
     expect(find.text('Limite R\$ 5.000,00'), findsOneWidget);
+  });
+
+  testWidgets('pays credit card invoice choosing the account', (tester) async {
+    final account = await AccountRepository(database).createAccount(
+      name: 'Banco',
+      type: 'checking',
+      initialBalanceCents: 100000,
+    );
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 31,
+      dueDay: 10,
+    );
+    await TransactionRepository(database).createTransaction(
+      type: 'expense',
+      amountCents: 25000,
+      description: 'Mercado',
+      date: DateTime.now(),
+      creditCardId: card.id,
+    );
+
+    await pumpMindCashApp(tester);
+
+    await tester.tap(find.text('Cartões').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nubank'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registrar pagamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Banco'));
+    await tester.pumpAndSettle();
+
+    final transactionRepository = TransactionRepository(database);
+    final payment = (await transactionRepository.listTransactions(
+      type: 'invoice_payment',
+    )).single;
+
+    expect(payment.amountCents, 25000);
+    expect(payment.sourceAccountId, account.id);
+    expect(
+      await transactionRepository.calculateAccountBalance(account.id),
+      75000,
+    );
   });
 
   testWidgets('creates recurrence from more screen', (tester) async {

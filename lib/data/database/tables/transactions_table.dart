@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:mindcash_app/data/database/tables/accounts_table.dart';
 import 'package:mindcash_app/data/database/tables/categories_table.dart';
+import 'package:mindcash_app/data/database/tables/credit_cards_table.dart';
 
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -15,12 +16,18 @@ class Transactions extends Table {
 
   DateTimeColumn get date => dateTime()();
 
+  /// Conta movimentada. Nula só em despesa feita no cartão de crédito.
   @ReferenceName('sourceTransactions')
-  IntColumn get sourceAccountId => integer().references(Accounts, #id)();
+  IntColumn get sourceAccountId =>
+      integer().nullable().references(Accounts, #id)();
 
   @ReferenceName('destinationTransactions')
   IntColumn get destinationAccountId =>
       integer().nullable().references(Accounts, #id)();
+
+  /// Cartão da compra (despesa) ou da fatura paga (invoice_payment).
+  IntColumn get creditCardId =>
+      integer().nullable().references(CreditCards, #id)();
 
   IntColumn get categoryId =>
       integer().nullable().references(Categories, #id)();

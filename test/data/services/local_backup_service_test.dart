@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
@@ -132,5 +133,76 @@ void main() {
     expect(csv, contains('"Compra"'));
     expect(csv, contains('"Carteira"'));
     expect(csv, contains('"Mercado"'));
+  });
+
+  test('exports and imports card expenses and invoice payment link', () async {
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+    final expense = await TransactionRepository(database).createTransaction(
+      type: 'expense',
+      amountCents: 4500,
+      description: 'Livro',
+      date: DateTime(2024, 5, 5),
+      creditCardId: card.id,
+    );
+    await database
+        .into(database.invoices)
+        .insert(
+          InvoicesCompanion.insert(
+            uuid: 'invoice-1',
+            creditCardId: card.id,
+            referenceMonth: DateTime(2024, 5),
+            closingDate: DateTime(2024, 5, 10),
+            dueDate: DateTime(2024, 5, 17),
+            paymentTransactionId: Value(expense.id),
+            createdAt: DateTime(2024, 5),
+            updatedAt: DateTime(2024, 5),
+          ),
+        );
+
+    final csv = await service.exportCsv();
+    final backup = await service.exportJson();
+    await service.resetAllData();
+    await service.importJson(backup);
+
+    final restored = await TransactionRepository(database).getById(expense.id);
+    final invoice = await database.select(database.invoices).getSingle();
+
+    expect(csv, contains('"cartao"'));
+    expect(csv, contains('"Nubank"'));
+    expect(restored.creditCardId, card.id);
+    expect(restored.sourceAccountId, isNull);
+    expect(invoice.paymentTransactionId, expense.id);
+  });
+
+  test('imports old backup without credit card fields', () async {
+    final account = await AccountRepository(
+      database,
+    ).createAccount(name: 'Carteira', type: 'wallet');
+    await TransactionRepository(database).createTransaction(
+      type: 'expense',
+      amountCents: 1250,
+      description: 'Compra',
+      date: DateTime(2024, 5, 10),
+      sourceAccountId: account.id,
+    );
+    final decoded =
+        jsonDecode(await service.exportJson()) as Map<String, Object?>;
+    final data = decoded['data']! as Map<String, Object?>;
+    for (final row in data['transactions']! as List<Object?>) {
+      (row! as Map<String, Object?>).remove('creditCardId');
+    }
+
+    await service.importJson(jsonEncode(decoded));
+
+    final transactions = await TransactionRepository(
+      database,
+    ).listTransactions();
+    expect(transactions.single.sourceAccountId, account.id);
+    expect(transactions.single.creditCardId, isNull);
   });
 }

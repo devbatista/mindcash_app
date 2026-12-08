@@ -972,9 +972,47 @@ class _InvoiceDetailsSheetState extends State<_InvoiceDetailsSheet> {
   }
 
   Future<void> _registerPayment(CreditCardRepository repository) async {
+    final accounts = await AccountRepository(
+      AppDependencies.databaseOf(context),
+    ).listActiveAccounts();
+
+    if (!mounted) {
+      return;
+    }
+
+    if (accounts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cadastre uma conta para pagar a fatura.'),
+        ),
+      );
+      return;
+    }
+
+    final accountId = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Pagar com qual conta?'),
+        children: [
+          for (final account in accounts)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(account.id),
+              child: Text(account.name),
+            ),
+        ],
+      ),
+    );
+
+    if (accountId == null || !mounted) {
+      return;
+    }
+
     setState(() => _isPaying = true);
 
-    await repository.registerInvoicePayment(widget.creditCard);
+    await repository.registerInvoicePayment(
+      widget.creditCard,
+      accountId: accountId,
+    );
 
     if (mounted) {
       Navigator.of(context).pop(true);

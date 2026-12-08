@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/category_repository.dart';
+import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 import 'package:mindcash_app/domain/services/dashboard_service.dart';
 
@@ -62,5 +63,27 @@ void main() {
     expect(summary.monthlyResultCents, 38000);
     expect(summary.categoryExpenses.single.name, 'Mercado');
     expect(summary.recentTransactions.first.description, 'Compra do mês');
+  });
+
+  test('shows open credit card invoices as cards balance', () async {
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 31,
+      dueDay: 10,
+    );
+    await transactionRepository.createTransaction(
+      type: 'expense',
+      amountCents: 15000,
+      description: 'Restaurante',
+      date: DateTime.now(),
+      creditCardId: card.id,
+    );
+
+    final summary = await dashboardService.getSummary();
+
+    expect(summary.cardsBalanceCents, -15000);
+    expect(summary.totalBalanceCents, 0);
+    expect(summary.monthlyExpenseCents, -15000);
   });
 }

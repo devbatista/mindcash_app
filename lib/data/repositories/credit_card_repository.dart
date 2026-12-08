@@ -135,56 +135,154 @@ class CreditCardRepository {
       startDate: period.startDate,
       endDate: period.endDate,
       type: 'expense',
+      creditCardId: creditCard.id,
     );
   }
 
+  /// Paga a fatura do mês com dinheiro da conta [accountId].
+  ///
+  /// Gera um lançamento `invoice_payment`, que reduz o saldo da conta mas
+  /// não entra como despesa (as compras já contaram na data em que foram
+  /// feitas). Fatura sem valor é só marcada como paga.
   Future<Invoice> registerInvoicePayment(
     CreditCard creditCard, {
+    required int accountId,
     DateTime? month,
+    DateTime? paidAt,
   }) async {
     final summary = await calculateCurrentInvoice(creditCard, month: month);
-    final now = DateTime.now();
-    final storedInvoice = summary.invoice;
+    if (summary.isPaid) {
+      throw StateError('Esta fatura já está paga.');
+    }
 
-    if (storedInvoice == null) {
-      final id = await _database
-          .into(_database.invoices)
-          .insert(
-            InvoicesCompanion.insert(
-              uuid: _createUuid('invoice', now),
-              creditCardId: creditCard.id,
-              referenceMonth: summary.referenceMonth,
-              closingDate: summary.closingDate,
-              dueDate: summary.dueDate,
-              totalCents: Value(summary.totalCents),
-              isPaid: const Value(true),
-              paidAt: Value(now),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
+    final now = DateTime.now();
+    final paymentDate = paidAt ?? now;
+
+    return _database.transaction(() async {
+      int? paymentTransactionId;
+      if (summary.totalCents > 0) {
+        final payment = await TransactionRepository(_database).createTransaction(
+          type: 'invoice_payment',
+          amountCents: summary.totalCents,
+          description:
+              'Fatura ${creditCard.name} ${_formatMonth(summary.referenceMonth)}',
+          date: paymentDate,
+          sourceAccountId: accountId,
+          creditCardId: creditCard.id,
+        );
+        paymentTransactionId = payment.id;
+      }
+
+      final storedInvoice = summary.invoice;
+      final int invoiceId;
+      if (storedInvoice == null) {
+        invoiceId = await _database
+            .into(_database.invoices)
+            .insert(
+              InvoicesCompanion.insert(
+                uuid: _createUuid('invoice', now),
+                creditCardId: creditCard.id,
+                referenceMonth: summary.referenceMonth,
+                closingDate: summary.closingDate,
+                dueDate: summary.dueDate,
+                totalCents: Value(summary.totalCents),
+                isPaid: const Value(true),
+                paidAt: Value(paymentDate),
+                paymentTransactionId: Value(paymentTransactionId),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      } else {
+        invoiceId = storedInvoice.id;
+        await (_database.update(
+          _database.invoices,
+        )..where((invoice) => invoice.id.equals(invoiceId))).write(
+          InvoicesCompanion(
+            closingDate: Value(summary.closingDate),
+            dueDate: Value(summary.dueDate),
+            totalCents: Value(summary.totalCents),
+            isPaid: const Value(true),
+            paidAt: Value(paymentDate),
+            paymentTransactionId: Value(paymentTransactionId),
+            updatedAt: Value(now),
+          ),
+        );
+      }
 
       return (_database.select(
         _database.invoices,
-      )..where((invoice) => invoice.id.equals(id))).getSingle();
+      )..where((invoice) => invoice.id.equals(invoiceId))).getSingle();
+    });
+  }
+
+  /// Soma das faturas em aberto do cartão até a fatura atual (inclusive):
+  /// compras e parcelas do cartão cujas faturas ainda não foram pagas.
+  /// Parcelas de faturas futuras ficam de fora.
+  Future<int> calculateOpenInvoicesTotal(
+    CreditCard creditCard, {
+    DateTime? today,
+  }) async {
+    final currentPeriod = _buildInvoicePeriod(
+      creditCard,
+      today ?? DateTime.now(),
+    );
+    final launches = await TransactionRepository(_database).listTransactions(
+      endDate: currentPeriod.endDate,
+      type: 'expense',
+      creditCardId: creditCard.id,
+    );
+    final installments = await InstallmentRepository(_database)
+        .listActiveInstallments(
+          creditCardId: creditCard.id,
+          endDate: currentPeriod.endDate,
+        );
+    final paidInvoices =
+        await (_database.select(_database.invoices)..where(
+              (invoice) =>
+                  invoice.creditCardId.equals(creditCard.id) &
+                  invoice.deletedAt.isNull() &
+                  invoice.isPaid.equals(true),
+            ))
+            .get();
+    final paidMonths = paidInvoices
+        .map((invoice) => invoice.referenceMonth)
+        .toSet();
+
+    var total = 0;
+    for (final launch in launches) {
+      if (!paidMonths.contains(_invoiceMonthFor(creditCard, launch.date))) {
+        total += launch.amountCents;
+      }
+    }
+    for (final installment in installments) {
+      final month = _invoiceMonthFor(creditCard, installment.dueDate);
+      if (!paidMonths.contains(month)) {
+        total += installment.amountCents;
+      }
     }
 
-    await (_database.update(
-      _database.invoices,
-    )..where((invoice) => invoice.id.equals(storedInvoice.id))).write(
-      InvoicesCompanion(
-        closingDate: Value(summary.closingDate),
-        dueDate: Value(summary.dueDate),
-        totalCents: Value(summary.totalCents),
-        isPaid: const Value(true),
-        paidAt: Value(now),
-        updatedAt: Value(now),
-      ),
-    );
+    return total;
+  }
 
-    return (_database.select(
-      _database.invoices,
-    )..where((invoice) => invoice.id.equals(storedInvoice.id))).getSingle();
+  /// Soma das faturas em aberto de todos os cartões ativos.
+  Future<int> calculateAllOpenInvoicesTotal({DateTime? today}) async {
+    var total = 0;
+    for (final card in await listActiveCreditCards()) {
+      total += await calculateOpenInvoicesTotal(card, today: today);
+    }
+
+    return total;
+  }
+
+  /// Mês de referência da fatura em que cai uma compra feita em [date].
+  DateTime _invoiceMonthFor(CreditCard creditCard, DateTime date) {
+    final closingDate = _dateWithClampedDay(date, creditCard.closingDay);
+    final day = DateTime(date.year, date.month, date.day);
+
+    return day.isAfter(closingDate)
+        ? DateTime(date.year, date.month + 1)
+        : DateTime(date.year, date.month);
   }
 
   Future<Invoice?> _findInvoice(int creditCardId, DateTime referenceMonth) {
@@ -263,6 +361,10 @@ class CreditCardRepository {
         'O dia de vencimento deve estar entre 1 e 31.',
       );
     }
+  }
+
+  String _formatMonth(DateTime month) {
+    return '${month.month.toString().padLeft(2, '0')}/${month.year}';
   }
 
   String _createUuid(String prefix, DateTime now) {

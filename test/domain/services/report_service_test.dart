@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/category_repository.dart';
+import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 import 'package:mindcash_app/domain/services/report_service.dart';
 
@@ -145,5 +146,62 @@ void main() {
     expect(summary.previousIncomeCents, 300000);
     expect(summary.incomeDiffCents, 200000);
     expect(summary.balanceEvolution, hasLength(6));
+  });
+
+  test('includes card expenses by category on the purchase date', () async {
+    final food = await categoryRepository.createCategory(
+      name: 'Alimentação',
+      type: 'expense',
+    );
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 100000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+
+    await transactionRepository.createTransaction(
+      type: 'expense',
+      amountCents: 8000,
+      description: 'Restaurante',
+      date: DateTime(2024, 5, 28),
+      creditCardId: card.id,
+      categoryId: food.id,
+    );
+
+    final may = await service.getSummary(month: DateTime(2024, 5));
+    final june = await service.getSummary(month: DateTime(2024, 6));
+
+    expect(may.expenseCents, 8000);
+    expect(may.categoryExpenses.single.name, 'Alimentação');
+    expect(may.categoryExpenses.single.amountCents, 8000);
+    expect(june.expenseCents, 0);
+  });
+
+  test('ignores invoice payments in report totals', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Banco',
+      type: 'checking',
+    );
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 100000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+    await transactionRepository.createTransaction(
+      type: 'invoice_payment',
+      amountCents: 30000,
+      description: 'Fatura Nubank',
+      date: DateTime(2024, 5, 17),
+      sourceAccountId: account.id,
+      creditCardId: card.id,
+    );
+
+    final summary = await service.getSummary(month: DateTime(2024, 5));
+
+    expect(summary.incomeCents, 0);
+    expect(summary.expenseCents, 0);
+    expect(summary.categoryExpenses, isEmpty);
   });
 }
