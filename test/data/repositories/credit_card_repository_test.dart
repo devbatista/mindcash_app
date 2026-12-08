@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
+import 'package:mindcash_app/data/repositories/installment_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 
 void main() {
@@ -224,4 +225,54 @@ void main() {
       );
     },
   );
+
+  test('sums open invoices up to the current one', () async {
+    final account = await AccountRepository(
+      database,
+    ).createAccount(name: 'Banco', type: 'checking');
+    final card = await repository.createCreditCard(
+      name: 'Nubank',
+      limitCents: 500000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+    final transactionRepository = TransactionRepository(database);
+    Future<void> buy(int cents, DateTime date) async {
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: cents,
+        description: 'Compra',
+        date: date,
+        creditCardId: card.id,
+      );
+    }
+
+    await buy(1000, DateTime(2024, 4, 5)); // fatura de abril
+    await buy(2000, DateTime(2024, 4, 20)); // fatura de maio
+    await buy(
+      4000,
+      DateTime(2024, 5, 10),
+    ); // fatura de maio (dia do fechamento)
+    await buy(8000, DateTime(2024, 5, 11)); // fatura de junho (futura)
+    await InstallmentRepository(database).createInstallmentPurchase(
+      description: 'TV',
+      totalCents: 30000,
+      installmentCount: 3,
+      purchaseDate: DateTime(2024, 5, 1),
+      creditCardId: card.id,
+    ); // parcelas em 01/05 (maio), 01/06 e 01/07 (futuras)
+    await repository.registerInvoicePayment(
+      card,
+      accountId: account.id,
+      month: DateTime(2024, 4),
+    );
+
+    final today = DateTime(2024, 5, 8);
+
+    expect(
+      await repository.calculateOpenInvoicesTotal(card, today: today),
+      2000 + 4000 + 10000,
+    );
+    expect(await repository.calculateAllOpenInvoicesTotal(today: today), 16000);
+  });
 }

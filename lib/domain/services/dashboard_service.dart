@@ -1,6 +1,7 @@
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/app_settings_repository.dart';
+import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 import 'package:mindcash_app/domain/models/dashboard_summary.dart';
 
@@ -51,7 +52,10 @@ class DashboardService {
         0,
         (total, account) => total + account.balanceCents,
       ),
-      cardsBalanceCents: 0,
+      // Negativo, como as saídas: é o que se deve nos cartões.
+      cardsBalanceCents: -await CreditCardRepository(
+        _database,
+      ).calculateAllOpenInvoicesTotal(),
       monthlyIncomeCents: await transactionRepository.calculateMonthlyIncome(
         selectedMonth,
       ),
