@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:mindcash_app/data/database/database_location.dart';
 import 'package:mindcash_app/data/database/tables/accounts_table.dart';
 import 'package:mindcash_app/data/database/tables/app_settings_table.dart';
 import 'package:mindcash_app/data/database/tables/categories_table.dart';
@@ -58,33 +58,8 @@ final class AppDatabase extends _$AppDatabase {
 }
 
 QueryExecutor _openPersistentDatabase() {
-  final baseDirectory = _persistentDatabaseDirectory();
-
-  if (!baseDirectory.existsSync()) {
-    baseDirectory.createSync(recursive: true);
-  }
-
-  return NativeDatabase.createInBackground(
-    File('${baseDirectory.path}/mindcash.sqlite'),
+  return driftDatabase(
+    name: 'mindcash',
+    native: const DriftNativeOptions(databasePath: resolveDatabasePath),
   );
-}
-
-Directory _persistentDatabaseDirectory() {
-  final environment = Platform.environment;
-  final home = environment['HOME'] ?? environment['CFFIXED_USER_HOME'];
-
-  if (home != null && home.isNotEmpty) {
-    return Directory('$home/Library/Application Support/MindCash');
-  }
-
-  final temporaryDirectory = environment['TMPDIR'];
-  if (temporaryDirectory != null && temporaryDirectory.isNotEmpty) {
-    final sandboxRoot = Directory(temporaryDirectory).parent;
-
-    return Directory(
-      '${sandboxRoot.path}/Library/Application Support/MindCash',
-    );
-  }
-
-  return Directory('${Directory.systemTemp.path}/MindCash');
 }
