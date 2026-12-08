@@ -12,16 +12,13 @@ class BackupScreen extends StatefulWidget {
 }
 
 class _BackupScreenState extends State<BackupScreen> {
-  final _importController = TextEditingController();
+  String? _pickedJson;
   String? _validationMessage;
   bool _isValidBackup = false;
   bool _isBusy = false;
 
-  @override
-  void dispose() {
-    _importController.dispose();
-    super.dispose();
-  }
+  /// Estado anterior à última importação, para o usuário poder guardar.
+  String? _safetyBackupJson;
 
   @override
   Widget build(BuildContext context) {
@@ -60,19 +57,10 @@ class _BackupScreenState extends State<BackupScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Cole aqui um backup JSON do MindCash. Antes de importar, o app cria um backup de segurança do estado atual.',
+                  'Escolha um arquivo de backup do MindCash. Importar substitui '
+                  'todos os dados atuais; antes disso o app cria um backup de '
+                  'segurança do estado atual.',
                   style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _importController,
-                  minLines: 5,
-                  maxLines: 9,
-                  decoration: const InputDecoration(
-                    labelText: 'Backup JSON',
-                    border: OutlineInputBorder(),
-                    alignLabelWithHint: true,
-                  ),
                 ),
                 const SizedBox(height: 12),
                 if (_validationMessage != null)
@@ -89,9 +77,9 @@ class _BackupScreenState extends State<BackupScreen> {
                   runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _isBusy ? null : _validateImport,
-                      icon: const Icon(Icons.verified),
-                      label: const Text('Validar arquivo'),
+                      onPressed: _isBusy ? null : _pickImportFile,
+                      icon: const Icon(Icons.folder_open),
+                      label: const Text('Escolher arquivo'),
                     ),
                     FilledButton.icon(
                       onPressed: _isBusy || !_isValidBackup
@@ -106,6 +94,17 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
           ),
         ),
+        if (_safetyBackupJson != null) ...[
+          const SizedBox(height: 16),
+          _BackupActionCard(
+            title: 'Backup de segurança',
+            message:
+                'Dados de antes da última importação. Guarde este arquivo se '
+                'quiser voltar ao estado anterior.',
+            icon: Icons.restore,
+            onPressed: _isBusy ? null : _shareSafetyBackup,
+          ),
+        ],
       ],
     );
   }
@@ -166,65 +165,90 @@ class _BackupScreenState extends State<BackupScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _validateImport() {
+  Future<void> _shareSafetyBackup(Rect? origin) {
+    final content = _safetyBackupJson!;
+
+    return _export(
+      extension: 'json',
+      mimeType: 'application/json',
+      origin: origin,
+      build: (_) async => content,
+    );
+  }
+
+  Future<void> _pickImportFile() async {
+    final String? content;
+    try {
+      content = await AppDependencies.backupFilesOf(context).pickJsonFile();
+    } catch (_) {
+      _showMessage('Não foi possível ler o arquivo.');
+      return;
+    }
+
+    if (content == null || !mounted) {
+      return;
+    }
+
     final result = LocalBackupService(
       AppDependencies.databaseOf(context),
-    ).validateJson(_importController.text);
+    ).validateJson(content);
 
     setState(() {
+      _pickedJson = result.isValid ? content : null;
       _isValidBackup = result.isValid;
       _validationMessage = result.message;
     });
   }
 
   Future<void> _importJson() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Substituir os dados atuais?'),
+        content: const Text(
+          'Todos os dados do app serão trocados pelos do arquivo. '
+          'Um backup de segurança do estado atual fica disponível depois.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Importar'),
+          ),
+        ],
+      ),
+    );
+
+    if (!(confirmed ?? false) || !mounted) {
+      return;
+    }
+
     setState(() => _isBusy = true);
 
     try {
       final result = await LocalBackupService(
         AppDependencies.databaseOf(context),
-      ).importJson(_importController.text);
+      ).importJson(_pickedJson!);
 
       if (mounted) {
-        setState(() => _isBusy = false);
-        _showContentDialog(
-          title: 'Backup de segurança',
-          content: result.safetyBackupJson,
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backup importado com sucesso.')),
-        );
+        setState(() {
+          _safetyBackupJson = result.safetyBackupJson;
+          _pickedJson = null;
+          _isValidBackup = false;
+          _validationMessage = null;
+        });
+        _showMessage('Backup importado com sucesso.');
       }
     } catch (_) {
+      _showMessage('Não foi possível importar o backup.');
+    } finally {
       if (mounted) {
         setState(() => _isBusy = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível importar o backup.')),
-        );
       }
     }
-  }
-
-  Future<void> _showContentDialog({
-    required String title,
-    required String content,
-  }) {
-    return showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(child: SelectableText(content)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Fechar'),
-          ),
-        ],
-      ),
-    );
   }
 }
 

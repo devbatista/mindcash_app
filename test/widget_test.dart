@@ -540,6 +540,68 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('imports backup from file and offers safety backup', (
+    tester,
+  ) async {
+    await AccountRepository(
+      database,
+    ).createAccount(name: 'Conta do arquivo', type: 'checking');
+    final backup = await tester.runAsync(
+      () => LocalBackupService(database).exportJson(),
+    );
+    await AccountRepository(
+      database,
+    ).createAccount(name: 'Conta atual', type: 'wallet');
+    final files = _FakeBackupFileService(pickedJson: backup);
+
+    await pumpMindCashApp(tester, backupFiles: files);
+    await openBackupTab(tester);
+
+    await tester.ensureVisible(find.text('Escolher arquivo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escolher arquivo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup válido.'), findsOneWidget);
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Importar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Importar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Importar').last);
+    await tester.pumpAndSettle();
+
+    final accounts = await AccountRepository(database).listActiveAccounts();
+    expect(accounts.map((account) => account.name), ['Conta do arquivo']);
+
+    await tester.scrollUntilVisible(
+      find.text('Backup de segurança'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Exportar').last);
+    await tester.pumpAndSettle();
+
+    expect(files.shared.single.content, contains('Conta atual'));
+    expect(files.shared.single.fileName, endsWith('.json'));
+  });
+
+  testWidgets('rejects invalid backup file', (tester) async {
+    final files = _FakeBackupFileService(pickedJson: '{"data":{}}');
+    await pumpMindCashApp(tester, backupFiles: files);
+    await openBackupTab(tester);
+
+    await tester.ensureVisible(find.text('Escolher arquivo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escolher arquivo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Versão de backup não suportada.'), findsOneWidget);
+    final importButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Importar'),
+    );
+    expect(importButton.onPressed, isNull);
+  });
+
   testWidgets('exports JSON and CSV backups as files', (tester) async {
     final files = _FakeBackupFileService();
     await pumpMindCashApp(tester, backupFiles: files);
@@ -574,6 +636,9 @@ class _SharedFile {
 }
 
 class _FakeBackupFileService implements BackupFileService {
+  _FakeBackupFileService({this.pickedJson});
+
+  final String? pickedJson;
   final shared = <_SharedFile>[];
 
   @override
@@ -587,5 +652,5 @@ class _FakeBackupFileService implements BackupFileService {
   }
 
   @override
-  Future<String?> pickJsonFile() async => null;
+  Future<String?> pickJsonFile() async => pickedJson;
 }
