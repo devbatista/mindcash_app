@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mindcash_app/core/theme/app_colors.dart';
+import 'package:mindcash_app/data/services/backup_file_service.dart';
 import 'package:mindcash_app/data/services/local_backup_service.dart';
 import 'package:mindcash_app/presentation/app/app_dependencies.dart';
 
@@ -32,14 +33,15 @@ class _BackupScreenState extends State<BackupScreen> {
         _BackupActionCard(
           title: 'Exportar JSON',
           message:
-              'Gera um backup completo com contas, categorias, transações, cartões, parcelas e recorrências.',
+              'Salva ou compartilha um arquivo com o backup completo: contas, categorias, transações, cartões, parcelas e recorrências.',
           icon: Icons.data_object,
           onPressed: _isBusy ? null : _exportJson,
         ),
         const SizedBox(height: 12),
         _BackupActionCard(
           title: 'Exportar CSV',
-          message: 'Gera uma planilha simples com as transações cadastradas.',
+          message:
+              'Salva ou compartilha uma planilha simples com as transações.',
           icon: Icons.table_chart,
           onPressed: _isBusy ? null : _exportCsv,
         ),
@@ -108,28 +110,60 @@ class _BackupScreenState extends State<BackupScreen> {
     );
   }
 
-  Future<void> _exportJson() async {
-    setState(() => _isBusy = true);
-    final backup = await LocalBackupService(
-      AppDependencies.databaseOf(context),
-    ).exportJson();
+  Future<void> _exportJson(Rect? origin) {
+    return _export(
+      extension: 'json',
+      mimeType: 'application/json',
+      origin: origin,
+      build: (service) => service.exportJson(),
+    );
+  }
 
-    if (mounted) {
-      setState(() => _isBusy = false);
-      _showContentDialog(title: 'Backup JSON', content: backup);
+  Future<void> _exportCsv(Rect? origin) {
+    return _export(
+      extension: 'csv',
+      mimeType: 'text/csv',
+      origin: origin,
+      build: (service) => service.exportCsv(),
+    );
+  }
+
+  Future<void> _export({
+    required String extension,
+    required String mimeType,
+    required Rect? origin,
+    required Future<String> Function(LocalBackupService service) build,
+  }) async {
+    final files = AppDependencies.backupFilesOf(context);
+    setState(() => _isBusy = true);
+
+    try {
+      final content = await build(
+        LocalBackupService(AppDependencies.databaseOf(context)),
+      );
+      await files.shareFile(
+        fileName: backupFileName(DateTime.now(), extension),
+        content: content,
+        mimeType: mimeType,
+        origin: origin,
+      );
+    } catch (_) {
+      _showMessage('Não foi possível exportar o backup.');
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
     }
   }
 
-  Future<void> _exportCsv() async {
-    setState(() => _isBusy = true);
-    final csv = await LocalBackupService(
-      AppDependencies.databaseOf(context),
-    ).exportCsv();
-
-    if (mounted) {
-      setState(() => _isBusy = false);
-      _showContentDialog(title: 'Backup CSV', content: csv);
+  void _showMessage(String message) {
+    if (!mounted) {
+      return;
     }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _validateImport() {
@@ -205,21 +239,39 @@ class _BackupActionCard extends StatelessWidget {
   final String title;
   final String message;
   final IconData icon;
-  final VoidCallback? onPressed;
+
+  /// Recebe a área do botão na tela (usada pelo menu de compartilhar no
+  /// iPad).
+  final void Function(Rect? origin)? onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final onPressed = this.onPressed;
+
     return Card(
       child: ListTile(
         leading: Icon(icon),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
         subtitle: Text(message),
-        trailing: FilledButton.icon(
-          onPressed: onPressed,
-          icon: const Icon(Icons.download),
-          label: const Text('Gerar'),
+        trailing: Builder(
+          builder: (buttonContext) => FilledButton.icon(
+            onPressed: onPressed == null
+                ? null
+                : () => onPressed(_originOf(buttonContext)),
+            icon: const Icon(Icons.ios_share),
+            label: const Text('Exportar'),
+          ),
         ),
       ),
     );
   }
+}
+
+Rect? _originOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) {
+    return null;
+  }
+
+  return box.localToGlobal(Offset.zero) & box.size;
 }

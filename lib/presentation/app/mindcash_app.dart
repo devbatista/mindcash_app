@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:mindcash_app/core/theme/app_theme.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/app_settings_repository.dart';
+import 'package:mindcash_app/data/services/backup_file_service.dart';
 import 'package:mindcash_app/presentation/app/app_dependencies.dart';
 import 'package:mindcash_app/presentation/screens/app_lock_screen.dart';
 import 'package:mindcash_app/presentation/screens/app_startup_screen.dart';
 
 class MindCashApp extends StatefulWidget {
-  const MindCashApp({required this.database, super.key});
+  const MindCashApp({
+    required this.database,
+    this.backupFiles = const BackupFileService(),
+    super.key,
+  });
 
   final AppDatabase database;
+  final BackupFileService backupFiles;
 
   @override
   State<MindCashApp> createState() => _MindCashAppState();
@@ -41,6 +47,7 @@ class _MindCashAppState extends State<MindCashApp> {
 
     return AppDependencies(
       database: widget.database,
+      backupFiles: widget.backupFiles,
       child: MaterialApp(
         title: 'MindCash',
         debugShowCheckedModeBanner: false,
