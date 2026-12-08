@@ -298,4 +298,39 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test(
+    'card expense counts in month totals but not in account balance',
+    () async {
+      final account = await accountRepository.createAccount(
+        name: 'Conta corrente',
+        type: 'checking',
+        initialBalanceCents: 50000,
+      );
+      final card = await CreditCardRepository(database).createCreditCard(
+        name: 'Nubank',
+        limitCents: 100000,
+        closingDay: 10,
+        dueDay: 17,
+      );
+
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 12000,
+        description: 'Restaurante',
+        date: DateTime(2026, 4, 8),
+        creditCardId: card.id,
+      );
+
+      expect(
+        await transactionRepository.calculateAccountBalance(account.id),
+        50000,
+      );
+      expect(await transactionRepository.calculateTotalBalance(), 50000);
+      expect(
+        await transactionRepository.calculateMonthlyExpense(DateTime(2026, 4)),
+        12000,
+      );
+    },
+  );
 }
