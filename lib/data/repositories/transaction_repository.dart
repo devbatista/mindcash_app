@@ -181,106 +181,121 @@ class TransactionRepository {
   }
 
   /// Saldo atual: só lançamentos até hoje (inclusive).
-  Future<int> calculateAccountBalance(int accountId, {DateTime? today}) {
-    return _calculateAccountBalance(
-      accountId,
-      endDate: _endOfDay(today ?? DateTime.now()),
+  Future<int> calculateAccountBalance(int accountId, {DateTime? today}) async {
+    final balances = await calculateAccountBalances(
+      today: today,
+      accountId: accountId,
     );
+
+    return _balanceOf(balances, accountId);
   }
 
   /// Saldo previsto: inclui lançamentos futuros (ex.: parcelas a vencer).
-  Future<int> calculateProjectedAccountBalance(int accountId) {
-    return _calculateAccountBalance(accountId);
-  }
+  Future<int> calculateProjectedAccountBalance(int accountId) async {
+    final balances = await calculateAccountBalances(
+      projected: true,
+      accountId: accountId,
+    );
 
-  Future<int> _calculateAccountBalance(
-    int accountId, {
-    DateTime? endDate,
-  }) async {
-    final account = await (_database.select(
-      _database.accounts,
-    )..where((account) => account.id.equals(accountId))).getSingle();
-
-    final transactions = await listTransactions(endDate: endDate);
-    var balance = account.initialBalanceCents;
-
-    for (final transaction in transactions) {
-      if (transaction.type == 'income' &&
-          transaction.sourceAccountId == accountId) {
-        balance += transaction.amountCents;
-      }
-
-      if (transaction.type == 'expense' &&
-          transaction.sourceAccountId == accountId) {
-        balance -= transaction.amountCents;
-      }
-
-      if ((transaction.type == 'transfer' ||
-              transaction.type == 'invoice_payment') &&
-          transaction.sourceAccountId == accountId) {
-        balance -= transaction.amountCents;
-      }
-
-      if (transaction.type == 'transfer' &&
-          transaction.destinationAccountId == accountId) {
-        balance += transaction.amountCents;
-      }
-    }
-
-    return balance;
+    return _balanceOf(balances, accountId);
   }
 
   /// Soma dos saldos atuais das contas ativas.
-  Future<int> calculateTotalBalance({DateTime? today}) {
-    return _calculateTotalBalance(
-      (accountId) => calculateAccountBalance(accountId, today: today),
-    );
+  Future<int> calculateTotalBalance({DateTime? today}) async {
+    return _sumActiveAccounts(await calculateAccountBalances(today: today));
   }
 
   /// Soma dos saldos previstos das contas ativas.
-  Future<int> calculateProjectedTotalBalance() {
-    return _calculateTotalBalance(calculateProjectedAccountBalance);
+  Future<int> calculateProjectedTotalBalance() async {
+    return _sumActiveAccounts(await calculateAccountBalances(projected: true));
   }
 
-  Future<int> _calculateTotalBalance(
-    Future<int> Function(int accountId) balanceOf,
-  ) async {
-    final accounts =
-        await (_database.select(_database.accounts)..where(
-              (account) =>
-                  account.isActive.equals(true) & account.deletedAt.isNull(),
-            ))
-            .get();
+  /// Saldo de cada conta (id -> centavos), calculado no SQLite com duas
+  /// agregações em vez de carregar as transações:
+  /// - pela conta de origem: + receita; - despesa, transferência e
+  ///   pagamento de fatura;
+  /// - pela conta de destino: + transferência recebida.
+  ///
+  /// Sem [projected], só entram lançamentos até o fim do dia de hoje.
+  Future<Map<int, int>> calculateAccountBalances({
+    DateTime? today,
+    bool projected = false,
+    int? accountId,
+  }) async {
+    final accountsQuery = _database.select(_database.accounts);
+    if (accountId != null) {
+      accountsQuery.where((account) => account.id.equals(accountId));
+    }
+    final balances = {
+      for (final account in await accountsQuery.get())
+        account.id: account.initialBalanceCents,
+    };
 
-    var total = 0;
-
-    for (final account in accounts) {
-      total += await balanceOf(account.id);
+    final transactions = _database.transactions;
+    final endDate = projected ? null : _endOfDay(today ?? DateTime.now());
+    Expression<bool> activeUntilEnd() {
+      final active = transactions.deletedAt.isNull();
+      return endDate == null
+          ? active
+          : active & transactions.date.isSmallerThanValue(endDate);
     }
 
-    return total;
+    final signedAmount = CaseWhenExpression<int>(
+      cases: [
+        CaseWhen(
+          transactions.type.equals('income'),
+          then: transactions.amountCents,
+        ),
+      ],
+      orElse: transactions.amountCents * const Constant(-1),
+    ).sum();
+    final bySource = _database.selectOnly(transactions)
+      ..addColumns([transactions.sourceAccountId, signedAmount])
+      ..where(
+        activeUntilEnd() &
+            transactions.type.isIn(_sourceAccountTypes) &
+            (accountId == null
+                ? transactions.sourceAccountId.isNotNull()
+                : transactions.sourceAccountId.equals(accountId)),
+      )
+      ..groupBy([transactions.sourceAccountId]);
+
+    final receivedAmount = transactions.amountCents.sum();
+    final byDestination = _database.selectOnly(transactions)
+      ..addColumns([transactions.destinationAccountId, receivedAmount])
+      ..where(
+        activeUntilEnd() &
+            transactions.type.equals('transfer') &
+            (accountId == null
+                ? transactions.destinationAccountId.isNotNull()
+                : transactions.destinationAccountId.equals(accountId)),
+      )
+      ..groupBy([transactions.destinationAccountId]);
+
+    for (final row in await bySource.get()) {
+      _addTo(
+        balances,
+        row.read(transactions.sourceAccountId),
+        row.read(signedAmount),
+      );
+    }
+    for (final row in await byDestination.get()) {
+      _addTo(
+        balances,
+        row.read(transactions.destinationAccountId),
+        row.read(receivedAmount),
+      );
+    }
+
+    return balances;
   }
 
-  DateTime _endOfDay(DateTime date) {
-    return DateTime(date.year, date.month, date.day + 1);
+  Future<int> calculateMonthlyIncome(DateTime month) {
+    return _sumMonth(month, type: 'income');
   }
 
-  Future<int> calculateMonthlyIncome(DateTime month) async {
-    final transactions = await _listMonthTransactions(month, type: 'income');
-
-    return transactions.fold<int>(
-      0,
-      (total, transaction) => total + transaction.amountCents,
-    );
-  }
-
-  Future<int> calculateMonthlyExpense(DateTime month) async {
-    final transactions = await _listMonthTransactions(month, type: 'expense');
-
-    return transactions.fold<int>(
-      0,
-      (total, transaction) => total + transaction.amountCents,
-    );
+  Future<int> calculateMonthlyExpense(DateTime month) {
+    return _sumMonth(month, type: 'expense');
   }
 
   Future<int> calculateMonthlyResult(DateTime month) async {
@@ -290,14 +305,79 @@ class TransactionRepository {
     return income - expense;
   }
 
-  Future<List<Transaction>> _listMonthTransactions(
-    DateTime month, {
-    String? type,
-  }) {
-    final start = DateTime(month.year, month.month);
-    final end = DateTime(month.year, month.month + 1);
+  /// Total de despesas do mês por categoria (null = sem categoria).
+  Future<Map<int?, int>> sumMonthlyExpensesByCategory(DateTime month) async {
+    final transactions = _database.transactions;
+    final total = transactions.amountCents.sum();
+    final query = _database.selectOnly(transactions)
+      ..addColumns([transactions.categoryId, total])
+      ..where(_monthFilter(month) & transactions.type.equals('expense'))
+      ..groupBy([transactions.categoryId]);
 
-    return listTransactions(startDate: start, endDate: end, type: type);
+    return {
+      for (final row in await query.get())
+        row.read(transactions.categoryId): row.read(total) ?? 0,
+    };
+  }
+
+  Future<int> _sumMonth(DateTime month, {required String type}) async {
+    final transactions = _database.transactions;
+    final total = transactions.amountCents.sum();
+    final query = _database.selectOnly(transactions)
+      ..addColumns([total])
+      ..where(_monthFilter(month) & transactions.type.equals(type));
+
+    return (await query.getSingle()).read(total) ?? 0;
+  }
+
+  Expression<bool> _monthFilter(DateTime month) {
+    final transactions = _database.transactions;
+
+    return transactions.deletedAt.isNull() &
+        transactions.date.isBiggerOrEqualValue(
+          DateTime(month.year, month.month),
+        ) &
+        transactions.date.isSmallerThanValue(
+          DateTime(month.year, month.month + 1),
+        );
+  }
+
+  int _balanceOf(Map<int, int> balances, int accountId) {
+    final balance = balances[accountId];
+    if (balance == null) {
+      throw StateError('Conta $accountId não encontrada.');
+    }
+
+    return balance;
+  }
+
+  Future<int> _sumActiveAccounts(Map<int, int> balances) async {
+    final accounts =
+        await (_database.select(_database.accounts)..where(
+              (account) =>
+                  account.isActive.equals(true) & account.deletedAt.isNull(),
+            ))
+            .get();
+
+    return accounts.fold<int>(
+      0,
+      (total, account) => total + (balances[account.id] ?? 0),
+    );
+  }
+
+  void _addTo(Map<int, int> balances, int? accountId, int? amount) {
+    if (accountId == null || amount == null) {
+      return;
+    }
+
+    final current = balances[accountId];
+    if (current != null) {
+      balances[accountId] = current + amount;
+    }
+  }
+
+  DateTime _endOfDay(DateTime date) {
+    return DateTime(date.year, date.month, date.day + 1);
   }
 
   void _validateTransaction({
@@ -368,3 +448,10 @@ class TransactionRepository {
     return trimmed;
   }
 }
+
+const _sourceAccountTypes = [
+  'income',
+  'expense',
+  'transfer',
+  'invoice_payment',
+];

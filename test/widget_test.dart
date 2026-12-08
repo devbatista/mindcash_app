@@ -427,13 +427,14 @@ void main() {
     final payment = (await transactionRepository.listTransactions(
       type: 'invoice_payment',
     )).single;
+    // Agregações do Drift precisam do relógio real fora do pump.
+    final balance = await tester.runAsync(
+      () => transactionRepository.calculateAccountBalance(account.id),
+    );
 
     expect(payment.amountCents, 25000);
     expect(payment.sourceAccountId, account.id);
-    expect(
-      await transactionRepository.calculateAccountBalance(account.id),
-      75000,
-    );
+    expect(balance, 75000);
   });
 
   testWidgets('creates recurrence from more screen', (tester) async {

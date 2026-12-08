@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
@@ -401,4 +403,119 @@ void main() {
     );
     expect(await transactionRepository.listTransactions(), isEmpty);
   });
+
+  test(
+    'SQL balances match the per-transaction reference on random data',
+    () async {
+      final random = Random(42);
+      final today = DateTime(2026, 6, 15);
+      final accounts = [
+        for (var index = 0; index < 4; index++)
+          await accountRepository.createAccount(
+            name: 'Conta $index',
+            type: 'checking',
+            initialBalanceCents: random.nextInt(100000),
+          ),
+      ];
+      await accountRepository.deactivateAccount(accounts.last.id);
+      final card = await CreditCardRepository(database).createCreditCard(
+        name: 'Cartão',
+        limitCents: 100000,
+        closingDay: 10,
+        dueDay: 17,
+      );
+
+      for (var index = 0; index < 300; index++) {
+        final source = accounts[random.nextInt(accounts.length)].id;
+        final others = accounts
+            .where((account) => account.id != source)
+            .toList();
+        final date = today.add(Duration(days: random.nextInt(120) - 90));
+        final kind = random.nextInt(5);
+        final transaction = await transactionRepository.createTransaction(
+          type: const [
+            'income',
+            'expense',
+            'transfer',
+            'invoice_payment',
+            'expense',
+          ][kind],
+          amountCents: random.nextInt(50000) + 1,
+          description: 'Lançamento $index',
+          date: date,
+          sourceAccountId: kind == 4 ? null : source,
+          destinationAccountId: kind == 2
+              ? others[random.nextInt(others.length)].id
+              : null,
+          creditCardId: kind >= 3 ? card.id : null,
+        );
+        if (random.nextInt(10) == 0) {
+          await transactionRepository.deactivateTransaction(transaction.id);
+        }
+      }
+
+      // Regra antiga, lançamento a lançamento, como referência.
+      Future<int> referenceBalance(Account account, {DateTime? endDate}) async {
+        final transactions = await transactionRepository.listTransactions(
+          endDate: endDate,
+        );
+        var balance = account.initialBalanceCents;
+        for (final transaction in transactions) {
+          final fromAccount = transaction.sourceAccountId == account.id;
+          switch (transaction.type) {
+            case 'income' when fromAccount:
+              balance += transaction.amountCents;
+            case 'expense' || 'invoice_payment' when fromAccount:
+              balance -= transaction.amountCents;
+            case 'transfer':
+              if (fromAccount) {
+                balance -= transaction.amountCents;
+              }
+              if (transaction.destinationAccountId == account.id) {
+                balance += transaction.amountCents;
+              }
+          }
+        }
+
+        return balance;
+      }
+
+      final endOfToday = DateTime(2026, 6, 16);
+      final current = await transactionRepository.calculateAccountBalances(
+        today: today,
+      );
+      final projected = await transactionRepository.calculateAccountBalances(
+        projected: true,
+      );
+      var activeTotal = 0;
+      var activeProjectedTotal = 0;
+
+      for (final account in accounts) {
+        final expected = await referenceBalance(account, endDate: endOfToday);
+        final expectedProjected = await referenceBalance(account);
+        expect(current[account.id], expected);
+        expect(projected[account.id], expectedProjected);
+        expect(
+          await transactionRepository.calculateAccountBalance(
+            account.id,
+            today: today,
+          ),
+          expected,
+        );
+        if (account.id != accounts.last.id) {
+          activeTotal += expected;
+          activeProjectedTotal += expectedProjected;
+        }
+      }
+
+      expect(
+        await transactionRepository.calculateTotalBalance(today: today),
+        activeTotal,
+      );
+      expect(
+        await transactionRepository.calculateProjectedTotalBalance(),
+        activeProjectedTotal,
+      );
+    },
+  );
 }
