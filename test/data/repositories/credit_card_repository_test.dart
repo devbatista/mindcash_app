@@ -61,7 +61,7 @@ void main() {
   });
 
   test(
-    'calculates current invoice from expenses inside invoice period',
+    'calculates current invoice only from this card expenses in the period',
     () async {
       final account = await AccountRepository(
         database,
@@ -72,6 +72,12 @@ void main() {
         closingDay: 10,
         dueDay: 17,
       );
+      final otherCard = await repository.createCreditCard(
+        name: 'Inter',
+        limitCents: 300000,
+        closingDay: 10,
+        dueDay: 17,
+      );
       final transactionRepository = TransactionRepository(database);
 
       await transactionRepository.createTransaction(
@@ -79,14 +85,28 @@ void main() {
         amountCents: 2500,
         description: 'Mercado',
         date: DateTime(2024, 5, 5),
-        sourceAccountId: account.id,
+        creditCardId: card.id,
       );
       await transactionRepository.createTransaction(
         type: 'expense',
         amountCents: 9900,
         description: 'Fora da fatura',
         date: DateTime(2024, 4, 10),
+        creditCardId: card.id,
+      );
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 1500,
+        description: 'Débito na conta',
+        date: DateTime(2024, 5, 6),
         sourceAccountId: account.id,
+      );
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 700,
+        description: 'Outro cartão',
+        date: DateTime(2024, 5, 6),
+        creditCardId: otherCard.id,
       );
 
       final invoice = await repository.calculateCurrentInvoice(

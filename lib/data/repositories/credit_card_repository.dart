@@ -135,6 +135,7 @@ class CreditCardRepository {
       startDate: period.startDate,
       endDate: period.endDate,
       type: 'expense',
+      creditCardId: creditCard.id,
     );
   }
 

@@ -64,6 +64,7 @@ class TransactionRepository {
     DateTime? endDate,
     String? type,
     String? search,
+    int? creditCardId,
   }) {
     final normalizedSearch = search?.trim().toLowerCase();
 
@@ -89,6 +90,13 @@ class TransactionRepository {
             }
 
             return transaction.type.equals(type);
+          })
+          ..where((transaction) {
+            if (creditCardId == null) {
+              return const Constant(true);
+            }
+
+            return transaction.creditCardId.equals(creditCardId);
           })
           ..where((transaction) {
             if (normalizedSearch == null || normalizedSearch.isEmpty) {
