@@ -109,4 +109,58 @@ void main() {
     expect(summary.accountCards.single.balanceCents, 90000);
     expect(summary.projectedBalanceCents, 70000);
   });
+
+  test(
+    'shows the 5 newest transactions and month totals by category',
+    () async {
+      final account = await accountRepository.createAccount(
+        name: 'Banco',
+        type: 'checking',
+      );
+      final market = await categoryRepository.createCategory(
+        name: 'Mercado',
+        type: 'expense',
+      );
+      final transport = await categoryRepository.createCategory(
+        name: 'Transporte',
+        type: 'expense',
+      );
+
+      for (var day = 1; day <= 7; day++) {
+        await transactionRepository.createTransaction(
+          type: 'expense',
+          amountCents: day * 1000,
+          description: 'Gasto $day',
+          date: DateTime(2026, 4, day),
+          sourceAccountId: account.id,
+          categoryId: day.isEven ? market.id : transport.id,
+        );
+      }
+      await transactionRepository.createTransaction(
+        type: 'expense',
+        amountCents: 500,
+        description: 'Sem categoria',
+        date: DateTime(2026, 3, 31),
+        sourceAccountId: account.id,
+      );
+
+      final summary = await dashboardService.getSummary(
+        month: DateTime(2026, 4),
+      );
+
+      expect(summary.recentTransactions.map((item) => item.description), [
+        'Gasto 7',
+        'Gasto 6',
+        'Gasto 5',
+        'Gasto 4',
+        'Gasto 3',
+      ]);
+      expect(summary.monthlyExpenseCents, -28000);
+      expect(
+        summary.categoryExpenses.map((item) => (item.name, item.amountCents)),
+        [('Transporte', 16000), ('Mercado', 12000)],
+      );
+      expect(summary.categoryExpenses.map((item) => item.percent), [57, 43]);
+    },
+  );
 }
