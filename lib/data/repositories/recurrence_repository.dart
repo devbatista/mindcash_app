@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:mindcash_app/core/utils/date_utils.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
+import 'package:mindcash_app/core/utils/uuid.dart';
 
 class RecurrenceRepository {
   const RecurrenceRepository(this._database);
@@ -30,7 +31,7 @@ class RecurrenceRepository {
         .into(_database.recurrences)
         .insert(
           RecurrencesCompanion.insert(
-            uuid: _createUuid(now),
+            uuid: generateUuid(),
             type: type,
             amountCents: amountCents,
             description: description.trim(),
@@ -222,10 +223,6 @@ class RecurrenceRepository {
         'O dia da recorrência deve estar entre 1 e 31.',
       );
     }
-  }
-
-  String _createUuid(DateTime now) {
-    return 'recurrence-${now.microsecondsSinceEpoch}';
   }
 
   String? _nullIfBlank(String? value) {

@@ -3,6 +3,7 @@ import 'package:mindcash_app/core/utils/date_utils.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/installment_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
+import 'package:mindcash_app/core/utils/uuid.dart';
 
 class CreditCardRepository {
   const CreditCardRepository(this._database);
@@ -27,7 +28,7 @@ class CreditCardRepository {
         .into(_database.creditCards)
         .insert(
           CreditCardsCompanion.insert(
-            uuid: _createUuid('credit-card', now),
+            uuid: generateUuid(),
             name: name.trim(),
             limitCents: Value(limitCents),
             closingDay: closingDay,
@@ -181,7 +182,7 @@ class CreditCardRepository {
             .into(_database.invoices)
             .insert(
               InvoicesCompanion.insert(
-                uuid: _createUuid('invoice', now),
+                uuid: generateUuid(),
                 creditCardId: creditCard.id,
                 referenceMonth: summary.referenceMonth,
                 closingDate: summary.closingDate,
@@ -360,10 +361,6 @@ class CreditCardRepository {
 
   String _formatMonth(DateTime month) {
     return '${month.month.toString().padLeft(2, '0')}/${month.year}';
-  }
-
-  String _createUuid(String prefix, DateTime now) {
-    return '$prefix-${now.microsecondsSinceEpoch}';
   }
 }
 

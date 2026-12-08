@@ -518,4 +518,30 @@ void main() {
       );
     },
   );
+
+  test('gives each new record its own UUID v4', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Conta corrente',
+      type: 'checking',
+    );
+    final first = await transactionRepository.createTransaction(
+      type: 'income',
+      amountCents: 1000,
+      description: 'Um',
+      date: DateTime(2026, 4, 1),
+      sourceAccountId: account.id,
+    );
+    final second = await transactionRepository.createTransaction(
+      type: 'income',
+      amountCents: 1000,
+      description: 'Dois',
+      date: DateTime(2026, 4, 1),
+      sourceAccountId: account.id,
+    );
+    final uuidV4 = RegExp(r'^[0-9a-f-]{36}$');
+
+    expect(account.uuid, matches(uuidV4));
+    expect(first.uuid, matches(uuidV4));
+    expect(second.uuid, isNot(first.uuid));
+  });
 }

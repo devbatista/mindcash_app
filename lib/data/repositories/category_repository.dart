@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
+import 'package:mindcash_app/core/utils/uuid.dart';
 
 class CategoryRepository {
   const CategoryRepository(this._database);
@@ -18,7 +19,7 @@ class CategoryRepository {
         .into(_database.categories)
         .insert(
           CategoriesCompanion.insert(
-            uuid: _createUuid(now),
+            uuid: generateUuid(),
             name: name.trim(),
             type: type,
             colorValue: Value.absentIfNull(colorValue),
@@ -77,9 +78,5 @@ class CategoryRepository {
         deletedAt: Value(now),
       ),
     );
-  }
-
-  String _createUuid(DateTime now) {
-    return 'category-${now.microsecondsSinceEpoch}';
   }
 }
