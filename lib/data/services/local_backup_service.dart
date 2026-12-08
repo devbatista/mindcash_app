@@ -53,6 +53,10 @@ class LocalBackupService {
       for (final category in await _database.select(_database.categories).get())
         category.id: category.name,
     };
+    final cards = {
+      for (final card in await _database.select(_database.creditCards).get())
+        card.id: card.name,
+    };
     final rows = <List<String>>[
       [
         'id',
@@ -64,6 +68,7 @@ class LocalBackupService {
         'conta_destino',
         'categoria',
         'observacao',
+        'cartao',
       ],
       for (final transaction in transactions)
         [
@@ -76,6 +81,7 @@ class LocalBackupService {
           accounts[transaction.destinationAccountId] ?? '',
           categories[transaction.categoryId] ?? '',
           transaction.note ?? '',
+          cards[transaction.creditCardId] ?? '',
         ],
     ];
 
@@ -219,10 +225,11 @@ class LocalBackupService {
               amountCents: _int(map, 'amountCents'),
               description: _string(map, 'description'),
               date: _date(map, 'date'),
-              sourceAccountId: _int(map, 'sourceAccountId'),
+              sourceAccountId: Value(_nullableInt(map, 'sourceAccountId')),
               destinationAccountId: Value(
                 _nullableInt(map, 'destinationAccountId'),
               ),
+              creditCardId: Value(_nullableInt(map, 'creditCardId')),
               categoryId: Value(_nullableInt(map, 'categoryId')),
               note: Value(_nullableString(map, 'note')),
               syncStatus: Value(_string(map, 'syncStatus')),
@@ -273,6 +280,9 @@ class LocalBackupService {
               totalCents: Value(_int(map, 'totalCents')),
               isPaid: Value(_bool(map, 'isPaid')),
               paidAt: Value(_nullableDate(map, 'paidAt')),
+              paymentTransactionId: Value(
+                _nullableInt(map, 'paymentTransactionId'),
+              ),
               syncStatus: Value(_string(map, 'syncStatus')),
               createdAt: _date(map, 'createdAt'),
               updatedAt: _date(map, 'updatedAt'),
@@ -402,6 +412,7 @@ class LocalBackupService {
     'date': transaction.date.toIso8601String(),
     'sourceAccountId': transaction.sourceAccountId,
     'destinationAccountId': transaction.destinationAccountId,
+    'creditCardId': transaction.creditCardId,
     'categoryId': transaction.categoryId,
     'note': transaction.note,
     'syncStatus': transaction.syncStatus,
@@ -434,6 +445,7 @@ class LocalBackupService {
     'totalCents': invoice.totalCents,
     'isPaid': invoice.isPaid,
     'paidAt': invoice.paidAt?.toIso8601String(),
+    'paymentTransactionId': invoice.paymentTransactionId,
     'syncStatus': invoice.syncStatus,
     'createdAt': invoice.createdAt.toIso8601String(),
     'updatedAt': invoice.updatedAt.toIso8601String(),

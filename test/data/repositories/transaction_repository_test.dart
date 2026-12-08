@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mindcash_app/data/database/app_database.dart';
 import 'package:mindcash_app/data/repositories/account_repository.dart';
 import 'package:mindcash_app/data/repositories/category_repository.dart';
+import 'package:mindcash_app/data/repositories/credit_card_repository.dart';
 import 'package:mindcash_app/data/repositories/transaction_repository.dart';
 
 void main() {
@@ -251,6 +252,49 @@ void main() {
         date: DateTime(2026, 4, 29),
         sourceAccountId: account.id,
       ),
+      throwsArgumentError,
+    );
+  });
+
+  test('validates account or credit card by transaction type', () async {
+    final account = await accountRepository.createAccount(
+      name: 'Conta corrente',
+      type: 'checking',
+    );
+    final card = await CreditCardRepository(database).createCreditCard(
+      name: 'Nubank',
+      limitCents: 100000,
+      closingDay: 10,
+      dueDay: 17,
+    );
+
+    Future<Transaction> create(String type, {int? accountId, int? cardId}) {
+      return transactionRepository.createTransaction(
+        type: type,
+        amountCents: 1000,
+        description: 'Teste',
+        date: DateTime(2026, 4, 29),
+        sourceAccountId: accountId,
+        creditCardId: cardId,
+      );
+    }
+
+    final cardExpense = await create('expense', cardId: card.id);
+    expect(cardExpense.creditCardId, card.id);
+    expect(cardExpense.sourceAccountId, isNull);
+
+    expect(() => create('expense'), throwsArgumentError);
+    expect(
+      () => create('expense', accountId: account.id, cardId: card.id),
+      throwsArgumentError,
+    );
+    expect(() => create('income', cardId: card.id), throwsArgumentError);
+    expect(
+      () => create('income', accountId: account.id, cardId: card.id),
+      throwsArgumentError,
+    );
+    expect(
+      () => create('invoice_payment', accountId: account.id),
       throwsArgumentError,
     );
   });

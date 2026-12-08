@@ -33,7 +33,7 @@ final class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -51,6 +51,17 @@ final class AppDatabase extends _$AppDatabase {
         }
         if (from < 5) {
           await m.addColumn(appSettings, appSettings.biometricLockEnabled);
+        }
+        if (from < 6) {
+          // Recria a tabela copiando as linhas: sourceAccountId passa a
+          // aceitar nulo (compra no cartão) e entra creditCardId.
+          await m.alterTable(
+            TableMigration(
+              transactions,
+              newColumns: [transactions.creditCardId],
+            ),
+          );
+          await m.addColumn(invoices, invoices.paymentTransactionId);
         }
       },
     );

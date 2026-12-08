@@ -11,8 +11,9 @@ class TransactionRepository {
     required int amountCents,
     required String description,
     required DateTime date,
-    required int sourceAccountId,
+    int? sourceAccountId,
     int? destinationAccountId,
+    int? creditCardId,
     int? categoryId,
     String? note,
   }) async {
@@ -20,7 +21,9 @@ class TransactionRepository {
       type: type,
       amountCents: amountCents,
       description: description,
+      sourceAccountId: sourceAccountId,
       destinationAccountId: destinationAccountId,
+      creditCardId: creditCardId,
     );
 
     final now = DateTime.now();
@@ -33,8 +36,9 @@ class TransactionRepository {
             amountCents: amountCents,
             description: description.trim(),
             date: date,
-            sourceAccountId: sourceAccountId,
+            sourceAccountId: Value.absentIfNull(sourceAccountId),
             destinationAccountId: Value.absentIfNull(destinationAccountId),
+            creditCardId: Value.absentIfNull(creditCardId),
             categoryId: Value.absentIfNull(categoryId),
             note: Value.absentIfNull(_nullIfBlank(note)),
             createdAt: now,
@@ -243,7 +247,9 @@ class TransactionRepository {
     required String type,
     required int amountCents,
     required String description,
+    required int? sourceAccountId,
     required int? destinationAccountId,
+    required int? creditCardId,
   }) {
     if (amountCents <= 0) {
       throw ArgumentError.value(
@@ -263,6 +269,25 @@ class TransactionRepository {
 
     if (type == 'transfer' && destinationAccountId == null) {
       throw ArgumentError('Transferência precisa de uma conta de destino.');
+    }
+
+    if (type == 'expense') {
+      if ((sourceAccountId == null) == (creditCardId == null)) {
+        throw ArgumentError('Informe uma conta ou um cartão para a despesa.');
+      }
+      return;
+    }
+
+    if (sourceAccountId == null) {
+      throw ArgumentError('Informe a conta do lançamento.');
+    }
+
+    if (type == 'invoice_payment' && creditCardId == null) {
+      throw ArgumentError('Pagamento de fatura precisa do cartão.');
+    }
+
+    if (type != 'invoice_payment' && creditCardId != null) {
+      throw ArgumentError('Só despesas podem ser lançadas no cartão.');
     }
   }
 
